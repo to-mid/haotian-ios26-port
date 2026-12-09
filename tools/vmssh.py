@@ -8,7 +8,7 @@
   echo "多行脚本" | python tools/vmssh.py -
 
 凭据从环境变量读，缺省用本机这台 VM 的值：
-  VM_HOST=192.168.20.62  VM_USER=tomid  VM_PASS=123456
+  VM_HOST=192.168.x.x  VM_USER=<user>  VM_PASS=<password>
 """
 import os
 import sys
@@ -17,7 +17,8 @@ import paramiko
 
 HOST = os.environ.get("VM_HOST", "192.168.20.62")
 USER = os.environ.get("VM_USER", "tomid")
-PASS = os.environ.get("VM_PASS", "123456")
+PASS = os.environ.get("VM_PASS", "")
+if not PASS:/n    sys.exit("请设置 VM_PASS 环境变量（VM 密码）")
 PORT = int(os.environ.get("VM_PORT", "22"))
 
 

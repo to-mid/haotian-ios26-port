@@ -23,7 +23,7 @@ FB="C:/Users/28130/Downloads/Xiaomi-QC解锁BL工具v2.5Plus/tools/fastboot.exe"
 ## 2. 虚拟机（构建用）
 
 VMware `Ubuntu 64 位`，**192.168.20.62**，Ubuntu 26.04，12 vCPU / 9 GB，桥接到 `192.168.20.0/24`（主机 `192.168.20.20`）。
-账号 `tomid`，密码见 `logs/2026-12-07.md`（**交接后请立刻改掉**）。
+账号见 `logs/`，密码**不入库**（交接时单独给，`tools/vmssh.py` 从 `VM_PASS` 环境变量读，不设会直接报错退出）。
 
 ```bash
 python tools/vmssh.py "uname -a"                       # 跑命令
