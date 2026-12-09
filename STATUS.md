@@ -1,6 +1,6 @@
-# 当前状态与卡点（2026-12-09 11:40）
+# 当前状态与卡点（2026-12-09 17:30 更新）
 
-一句话：**launchd 已经是 pid 1 并跑完一串 boot task，剩下两个明确的阻塞点，都不是"能不能跑"的问题，是"苹果的签名与卷布局"问题。**
+一句话：**launchd 已经能跑完全部 boot task，但 Apple 的信任链挡在两步上——`launchd_cache_loader` 验 plist 签名被判 unsigned，而它的服务缓存又是 launchd 的硬依赖（已用实验证明）。**
 
 ---
 
@@ -12,90 +12,139 @@
 | **12-08 上午** | debug7→debug11 五版迭代：USB 链定位 → depex 修复 → 可观测性探测 → **FAT 落盘日志通道打通** | debug11 SHA256 `cbe4e59f…` |
 | **12-08 下午** | 弃 UniXNU 主线，改走 **K90 轻量链**（BootShim + XnuLoader）；平台识别 bug 修复 | `Mu-haotian-xnu1/xnu2.img` |
 | **12-08 傍晚** | **XNU 首次上机成功**：8/8 核、GIC v3、面板点亮、Skywalk 自检全过 | 内核 `mach.development.bcm2837` 21,452,728 B |
-| **12-08 夜间** | 用户态云编译（60 targets）、`system26.apfs`(11.08 GB) + `root26.apfs`(4 MB) 合成、11 GB 常驻镜像上机（`md0` 只认到 32 MiB，`oem ramdisk` 语法用错） | `run-payload.bin` 25,647,192 B |
-| **12-09** | **修好 `begin` 语法后整链走通**：`BSD root: md0` → APFS → 我们的 init → **launchd 成 pid 1**；就地修 APFS 执行位；重写 Mach-O 签名页大小 | 见下 |
+| **12-08 夜间** | 用户态云编译（60 targets）、`system26.apfs`(11.08 GB) + `root26.apfs`(4 MB) 合成、11 GB 常驻镜像上机 | `run-payload.bin` 25,647,192 B |
+| **12-09 上午** | 整链走通：`BSD root: md0` → APFS → 我们的 init → **Apple 的 launchd 成为 pid 1** | 见 §2 |
+| **12-09 下午** | 修掉「镜像缺 launchd.plist」；用「入口改 return 0」的对照实验证明**服务缓存不能省** | 见 §3、§4 |
 
-## 2. 12-09 修掉的三个问题（已闭环，不用再查）
+## 2. 已闭环的问题（不用再查）
 
 ### 2.1 rootfs 全部丢了执行位
 - 提取器把 241,406 个文件都写成 `0664` → `stage0: cannot run /annibale/sbin/init: Permission denied` → iOS 主动关机。
 - 内核 `load_init_program` 走特殊路径**不查执行位**，所以 `0644` 的 stage0 能跑，但 stage0 自己的 `execve()` 会查。
-- 修法：`tools/apfs-fixmodes.py` **原地**改 APFS 镜像（不重建 11 GB）：走 catalog b-tree 逐条改 `j_inode_val_t.mode`（偏移 80，u16），统一 0755；重算节点 Fletcher-64（`fletcher64(block[8:])` 存前 8 字节）。改了 **259,134 个 inode / 53,469 个叶子节点**。
-- Windows 坑：`os.open` 默认文本模式，读到 `0x1A` 当 EOF → 必须加 `os.O_BINARY`。旧分块备份在 `D:/haotian-uefi/chunks-old`。
+- **根治**：mkapfs 是按 `system.manifest` 里的 mode 写 inode 的，所以不必再打镜像补丁——
+  `tools/vm-patch-manifest.py` 把 manifest 每条权限位改成 0755（保留类型位）即可。
+  旧办法 `tools/apfs-fixmodes.py`（原地改 APFS catalog b-tree + 重算 Fletcher-64）保留作应急。
 
 ### 2.2 `oem ramdisk` 必须带 `begin`
-- 正确语法：`oem ramdisk begin <total> <window>`（streaming）。不带 `begin` 会落到旧的一次性分支，11 GB 只留第一块 32 MiB。
+- 正确语法：`oem ramdisk begin <total> <window>`（streaming），不带 `begin` 11 GB 只留第一块 32 MiB。
 - 窗口一旦分配就不能改，**必须重启 loader**（`oem ramdisk none` 只清 transfer 不清 `win_size`）。
 
 ### 2.3 拿不到完整内核日志
-- loader 的 `log_buf` 只有 32 KB，尾部会被截断。用 **`fastboot oem stage <PA> <LEN>`** 直接读内核内存窗口（日志里有 `kernel returned: log at <pa>, <len> bytes`）。
-- `tools/ramdisk-run.sh` 已自动化：轮询 loader 回来 → `getvar result` → `oem log` + `get_staged` → 解析 PA/LEN → `oem stage` 取全量。
+- loader 的 `log_buf` 只有 32 KB。用 **`fastboot oem stage <PA> <LEN>`** 直接读内核内存窗口。
+- `tools/ramdisk-run.sh` 已自动化（含 `oem log` → `getvar result` → 解析 `kernel returned: log at`）。
 
-## 3. 卡点 A：Apple 二进制 exec 约 1.5 s 后被签名校验杀掉
+### 2.4 镜像里没有 `launchd.plist`（本轮修掉的）
+- 症状：`launchd_cache_loader` 打印 `Code: …/launchd.plist Sig: …/launchd.plist.sig` 后立刻
+  `abort: Failed to verify codedirectory [-67062|errSecCSUnsigned]` → pid 24 退出 → panic。
+- 根因：`tools/make-images.sh` 从 hackios 上游继承的一行 `rm -rf …/xpc/launchd.plist`——上游根本不跑 Apple 的 launchd，
+  但我们已经把 pid 1 交给它了。`.sig` 没被删，所以看起来像签名问题。
+- 证据：源 rootfs 里该文件 2,280,931 B，正好等于 `.sig` 里 CodeDirectory 的 `codeLimit`；
+  `tools/cs-dump.py --cover-data` 逐页核对 **557/557 全匹配**（SHA-1 与 SHA-256 两份 CD 都过）。
+- 已修：`make-images.sh` 保留该文件；重建后 `apfs.py stat` 确认 100755 / 2280931，sha256 与源一致。
+
+## 3. 当前卡点 A：plist 分离签名被判 unsigned（-67062）
+
+文件补上之后**仍在同一行 abort**，所以问题不在「文件缺失」，而在 Security 的判断。
+
+反汇编 `launchd_cache_loader`（`tools/mo_find.py`，capstone）得到的流程：
 
 ```
-Failed to verify codedirectory [-67062|errSecCSUnsigned]
+SecStaticCodeCreateWithPath(path, 0, &code)      // 失败 → "Failed to create SecStaticCodeRef"
+SecCodeSetDetachedSignature(code, sigData, 0)    // 失败 → "Failed to create set detatched signature"
+SecStaticCodeCheckValidity(code, flags=6, NULL)  // 只容忍 -66996，其他非 0 → "Failed to verify codedirectory"
 ```
 
-**根因**：Apple 二进制的 CodeDirectory 用 **4 KB 页哈希**，而我们的内核是 **16 KB 页**（`PAGE_SIZE`/`PAGE_SHIFT` 差异导致验签时按 16 KB 切页，哈希自然对不上）。
+**关键推论**：`flags = 6 = kSecCSDoNotValidateExecutable | kSecCSDoNotValidateResources`
+⇒ 只走 `validateDirectory()`，**不算页哈希**。所以此前「4 KB vs 16 KB 页」的分析
+（`tools/adhsign.py` 的由来）**不是这条失败的原因**——那条分析只解释了 Mach-O exec 被拒。
 
-**已做**：`tools/adhsign.py` 重写签名 —— 保留 ident/team/special slot/execSeg，只把 `pageSize` 改成 16384 并重算页哈希。
-结果：**Apple 二进制能 exec 并完整运行**（`launchd_cache_loader` 跑完了整个 libignition 点火序列），但进程约 1.5 s 后仍被同一个错误杀掉。
+对照 Apple 开源代码（`Security/OSX/libsecurity_codesigning/lib/StaticCode.cpp`）：
 
-**已排除**（每条都做过实验）：
+- `verifySignature()` 第一句就是 `if (flag(kSecCodeSignatureAdhoc)) return false;`（ad-hoc 直接算合法，
+  连页哈希都不看），而我们的 CD `flags = 0x10002` 正好含 `CS_ADHOC(0x2)`；
+- `SecStaticCodeCheckValidity` 在非 macOS 还会自动加 `kSecCSApplyEmbeddedPolicy`，
+  没有可信证书链时返回的是 `errSecCSSignatureUntrusted`——这多半就是代码里**容忍的那个 -66996**；
+- 能抛 `errSecCSUnsigned` 的地方只剩 `codeDirectory()/codeDirectories()`：
+  `loadCodeDirectories()` 里 `if (!add(cdCodeDirectorySlot)) return false; // no classic slot CD -> unsigned`，
+  即 `diskRep()->component(0)` 取不到 CodeDirectory。
 
-| 假设 | 实验结果 |
+`.sig` 本身是自洽的（离线核对，`tools/cs-dump.py`）：
+
+| 槽 | 内容 |
 |---|---|
-| entitlements 问题 | `nSpecial=0` 也一样被杀 |
-| 共享缓存签名问题 | dyld cache 的 CD 本来就是 `pageSize=16384`，但页哈希 0 处不匹配 |
-| `pageSize` 本身选错 | 我们自己编的二进制用同样页大小完全正常 |
-| 「因为是 pid 1 / 提前退出」 | 我们自己的 `hello_dyn` 作 pid 1 干净退出（`no exit reason available -- exit status 7`） |
-| AMFI 策略拦截 | `amfi_get_out_of_my_way` / `amfi_allow_any_signature` / `cs_integrity_skip` 三个一起开也绕不过 —— 失败在**签名解析阶段**，不是策略阶段 |
+| 0 | CodeDirectory，SHA-1，pageSize 4096，nCode 557，codeLimit 2280931，`length = 185 + 557×20` |
+| 2 | Requirements（12 B），special slot 哈希对得上 |
+| 0x1000 | 备用 CodeDirectory，SHA-256，同样 557 页 |
+| 0x10000 | **空** BlobWrapper（纯 ad-hoc，无 CMS） |
+| 0x10001 | Team ID `2a2d2916…` |
 
-**剩下的唯一差异**（下一步就从这里切）：
-1. CD 的 **`execSegLimit`**：我们的 `0x8000`，Apple 的 `0x4000`。
-2. **`nSpecial`** 与 special slot 的内容。
-3. 重排 SuperBlob 时**不能**把 blob 补齐到 4 字节 —— entitlements blob 390→392 字节会让 special slot 5 的哈希对不上（已踩过）。
-4. 内核侧验签代码 `kern_cs.c` **不在 overlay 里**（`~/kxnu` 只含我们改过的文件，如 `files/bsd/kern/kern_minimac.c`、`files/libkern/amfi/miniamfi*.c`）—— 要改内核验签逻辑必须走 CI（`kernel.yml`）或另取上游源码。
+所以剩下的疑点是「Security 为什么在 DetachedRep 里拿不到 CD」，而 `DetachedRep`（开源实现）明确接受
+`CSMAGIC_EMBEDDED_SIGNATURE`（0xfade0cc0，正是我们的魔数）。需要进一步取证。
 
-**候选实验（按性价比排序）**
-1. 只改 Apple 二进制的 `execSegLimit` 为 `0x8000`（与我们一致），看 1.5 s 是否消失 —— 最小变量。
-2. 用 `adhsign.py --drop` 逐个剔除 blob，确认是否某个 slot 触发二次校验。
-3. 补一份**重签后的 dyld shared cache**（页哈希 0 处不匹配说明 cache 的 CD 与实际页不符），验证是否 cache 侧触发。
-4. 最后才动内核：在 `kern_cs.c` 的 `cs_validate_page` / `codedir` 校验处打印失败的具体 slot 与 offset。
+## 4. 当前卡点 B：没有服务缓存（已证明是硬依赖）
 
-## 4. 卡点 B：launchd 找不到 preboot 卷
+**对照实验**：把 `/usr/libexec/launchd_cache_loader` 的入口改成 `mov w0,#0; ret` 再重签上机
+（`tools/asm-ret0.py` + `adhsign.py --page 16384`），结果：
 
 ```
-failed to lookup preboot: 25      →  ignite() returned 25
+launchd_cache_loader  Doing boot task            <- 空跑过去
+workload-properties-init / init-exclavekit       <- 继续
+pid 1 exited -- … description: No service cache  <- launchd 自己退出 → panic
 ```
 
-内存盘根里没有 preboot 卷，`launchd_cache_loader` 的 `ignite()` 直接失败。两条路：
-1. **给 init 造一个 preboot 卷**（在 `root26.apfs` 里补 `/System/Volumes/Preboot`，或让 init 挂一个空 APFS 卷到该路径）。
-2. **让 launchd 跳过这个 boot task**（挑一个不需要 preboot 的点火序列，或改 `launchd.plist` 依赖）。
+即：**不能绕过缓存 loader**，launchd 必须拿到它产出的服务缓存。而缓存 loader 里
+`libignition` 的 `ignite()` 一直在失败：
+
+```
+libignition: 1:      preboot: mounting preboot
+libignition: 1: failed to lookup preboot: 25        (25 = ENOTTY)
+libignition: 1:      preboot: failed to get preboot device: 25
+libignition: 1: ignition boot failed: 25
+```
+
+镜像侧事实（`tools/apfs-vols.py`）：11 GB 系统镜像的容器里**只有一个卷** `System`（`role=0`，卷组 UUID 全 0）；
+设备侧却有 `disk1s1 System / disk1s2 Data / disk1s3 Preboot` 三个卷——它们来自
+`xnu/files/bsd/dev/annibale/annibale_disk_nodes.inc` 里那批**共享同一个 minor 的假 /dev 节点**，
+launchd 拼出的 `/private/preboot/616E6E6962616C65…`（= ASCII "annibale"）也是驱动给的假卷组 UUID。
+所以 preboot 是个「摆设卷」，`libignition` 的查询（ENOTTY）没有真实设备可答。
 
 ## 5. 其它已知问题（不阻塞主线）
 
 | 项 | 现象 | 判断 |
 |---|---|---|
-| AMFI 替代实现规则 | 无信任缓存，ad hoc 签名的二进制一律视作 platform binary，unsigned 的不是；launchd 发现系统守护进程不是 platform binary 就 panic | 与卡点 A 强相关，写在 `kern_minimac.c` 注释里 |
-| 录屏 `rec_secs` | 取不到帧：内核显示驱动只记录走 swap 路径的帧，控制台文本不走 | 不影响，屏幕日志靠 loader 画 |
-| 内核与 loader 争 USB | 内核接管 USB 后宿主无法与 loader 通信（`oem sh` 不可用） | 取日志一律走 `fastboot oem stage` |
-| FV 空间 | FVMAIN 只剩 1488 B（`0x5D0`） | 再加模块要先腾：`XhciPciEmulationDxe`+`XhciDxe` 可省 ~131 KB |
-| 触控 | Synaptics TCM over SPI，K90 是 goodix，驱动不能直接复用 | 第二阶段 |
-| 音频 | WCD939X + CS35L43×2，与 K90 同组合 | 第二阶段可复用 |
-| Wi-Fi | ath12k，对象已在 CI 编出（`NO_WIFI=0`） | 第二阶段接固件 |
+| AMFI 替代实现 | 无信任缓存，ad-hoc 二进制当 platform binary，unsigned 的 panic（`kern_minimac.c` 注释） | 与 §3 强相关 |
+| 录屏 `rec_secs` | 取不到帧：只记录走 swap 路径的帧 | 不影响 |
+| 内核与 loader 争 USB | 内核接管 USB 后宿主无法与 loader 通信 | 取日志一律走 `fastboot oem stage` |
+| FV 空间 | FVMAIN 只剩 1488 B | 加模块要先腾（`XhciPciEmulationDxe`+`XhciDxe` ~131 KB） |
+| swap | `Failed to open swap file 30` / `low swap: failed to create swapfile` | 缺 /private/var，等数据卷 |
+| 触控/音频/Wi-Fi | Synaptics TCM over SPI / WCD939X+CS35L43 / ath12k | 第二阶段 |
 
-## 6. 下一步建议（按顺序）
+## 6. 下一步（两关都得过）
 
-1. **攻卡点 A 的第 1 号实验**（改 `execSegLimit`），这是目前唯一"差异确定、变量最小"的方向。
-2. 同时准备**卡点 B 的 preboot 卷**，两者互不依赖，可并行。
-3. 卡点 A 若确认在签名解析，再把内核 `kern_cs.c` 的失败点打印做进 CI 编译（`kernel.yml` 换 ref 即可）。
-4. 三个都过之后才进入第二阶段：分区（**不可逆，需用户确认和备份**）、触控、音频、Wi-Fi、Metal。
+1. **验签 -67062**：需要确定 Security 在 DetachedRep 上为什么取不到 CD。
+   可做：给 loader 插桩（打印 `component(0)` 返回值 / 实际读到的 .sig 长度 / blob 头 8 字节），
+   或核对 iOS 26 那份 Security 与开源 main 分支的差异。
+2. **preboot**：让 `libignition` 的查询能成功。方向有三：
+   - 驱动侧实现它用的那个查询（`annibale_disk_nodes.inc` / APFS 层返回 ENOTTY 的 ioctl）；
+   - 镜像侧造一个真实的 Preboot 卷（mkapfs 支持多卷 + `role=`），并让卷组 UUID 与系统卷一致；
+   - 自己造 `/private/preboot/<uuid>/…` 目录树 + 缓存文件，绕开 ignition。
+3. 两关都过之后才谈第二阶段：分区（**不可逆，需用户确认和备份**）、触控、音频、Wi-Fi、Metal。
 
 ## 7. 交接时必须一起给的东西
 
 - `D:\haotian-uefi\` 整个目录（镜像、内核、11 GB 分块、klog 样本）
-- VM `192.168.20.62` 的 `~/kxnu`（唯一副本的 overlay 源码）、`~/udada`、`~/ipsw/ios26`、`~/userland`
-- GitHub `to-mid/haotian-kernel-ci` 的仓库权限（云编译 workflow + 历史 artifact）
+- VM `192.168.20.62` 的 `~/kxnu`、`~/udada`、`~/userland`（含 `ios26/rootfs` 与 `system.manifest`）
+- GitHub `to-mid/haotian-kernel-ci` 的仓库权限；内核源码在 `iola1999/hackios-xnu-kernel`（分支 `k90-port`）
 - 这台手机的**解锁状态不能丢**（`flash.locked=0`，刷回官方会锁）
+
+## 8. 本轮新增/更新的工具
+
+| 工具 | 用途 |
+|---|---|
+| `tools/apfs-get.py` | 从 APFS 镜像里读文件/列目录/看 mode（Windows 下带 `pread` shim） |
+| `tools/apfs-vols.py` | 打印容器的卷表：名字、role、卷 UUID、**卷组 UUID** |
+| `tools/cs-dump.py` | 解析 CodeDirectory SuperBlob（内嵌或分离 `.sig`），逐页核对哈希 |
+| `tools/asm-ret0.py` | 把 Mach-O 入口改成 `return 0` 并重签（做对照实验用） |
+| `tools/mo_find.py` | 极简 Mach-O 反汇编：stub 表、符号、某函数调用点的上下文 |
+| `tools/gh-get.py` | 走 api.github.com 取内核仓库文件（raw.githubusercontent 被墙） |
+| `tools/vmssh.py` | `--get` 改成流式写盘（原来整块读内存，11 GB 会炸） |

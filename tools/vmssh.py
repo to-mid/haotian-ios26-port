@@ -12,6 +12,7 @@
 """
 import os
 import sys
+import time
 
 import paramiko
 
@@ -64,13 +65,26 @@ def put_file(local, remote):
 
 
 def get_file(remote, local):
+    """流式取回：cat 的输出按块写盘（11 GB 的镜像不能整块读进内存）。"""
     c = connect()
     try:
-        _, out, _ = c.exec_command(f"cat {remote}")
-        data = out.read()
-        open(local, "wb").write(data)
-        print(f"get {remote} -> {local} ({len(data)} bytes)")
-        return 0
+        _, out, err = c.exec_command(f"cat {remote}")
+        chan = out.channel
+        got = 0
+        t0 = time.time()
+        with open(local, "wb") as f:
+            while True:
+                buf = chan.recv(1 << 20)
+                if not buf:
+                    break
+                f.write(buf)
+                got += len(buf)
+                if got % (256 << 20) == 0:
+                    rate = got / max(time.time() - t0, 0.001) / (1 << 20)
+                    print(f"  {got / (1 << 20):.0f} MiB  {rate:.1f} MiB/s", flush=True)
+        rc = chan.recv_exit_status()
+        print(f"get {remote} -> {local} ({got} bytes, rc={rc})")
+        return rc
     finally:
         c.close()
 

@@ -16,7 +16,7 @@ set -e
 FB=${FB:-"/c/Users/28130/Downloads/Xiaomi-QC解锁BL工具v2.5Plus/tools/fastboot.exe"}
 OUT=${OUT:-D:/haotian-uefi}
 IMG="$OUT/system26.apfs"
-PAYLOAD="$OUT/run-payload.bin"
+PAYLOAD=${PAYLOAD:-"$OUT/run-payload.bin"}
 CHUNK=${CHUNK:-33554432}               # 32 MiB per stage
 
 [ -f "$IMG" ] || { echo "缺 $IMG" >&2; exit 1; }
@@ -54,7 +54,7 @@ while [ "$i" -lt "$NCHUNK" ]; do
 	printf '[%d/%d] %s bytes  ' "$i" "$NCHUNK" "$SZ"
 	ok=0
 	for attempt in 1 2 3; do
-		if "$FB" stage "$f" 2>&1 | tee /dev/stderr | grep -q OKAY; then
+		if "$FB" stage "$f" 2>&1 | grep -q OKAY; then
 			ok=1
 			break
 		fi

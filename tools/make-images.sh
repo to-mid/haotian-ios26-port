@@ -26,8 +26,12 @@ python3 ../tools/apfs/mkapfs.py -z --plain fw -o "root$V.apfs" annibale=root | t
 echo "== system image: system$V.apfs =="
 rm -rf sysroot
 cp -al "$IOS/rootfs" sysroot
+# launchd.plist stays: Apple's own launchd (sbin/launchd.ios) reads it as its ignite input and
+# verifies it against launchd.plist.sig before running any boot task.  Without the file the
+# loader aborts with "Failed to verify codedirectory [-67062|errSecCSUnsigned]" and pid 24 exits
+# -> panic.  (The .sig was never removed, which is what made this look like a signing problem.)
 rm -rf sysroot/System/Library/LaunchDaemons sysroot/System/Library/NanoLaunchDaemons \
-       sysroot/System/Library/LaunchAngels sysroot/System/Library/xpc/launchd.plist
+       sysroot/System/Library/LaunchAngels
 mkdir sysroot/System/Library/LaunchDaemons
 mkdir -p sysroot/annibale sysroot/sbin sysroot/System/Volumes/iOS
 if [ -d sysroot/private/var/staged_system_apps ]; then
