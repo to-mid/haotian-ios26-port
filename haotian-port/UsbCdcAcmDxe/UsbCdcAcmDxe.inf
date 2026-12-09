@@ -1,0 +1,66 @@
+[Defines]
+  INF_VERSION                    = 0x0001001B
+  BASE_NAME                      = UsbCdcAcmDxe
+  FILE_GUID                      = B2E6F4A8-7C31-4D9E-8F52-1A6B3C8D9E47
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 1.0
+  ENTRY_POINT                    = UefiMain
+
+#
+# Drains the log ring filled by DualSerialPortLib out over a USB CDC-ACM gadget.
+#
+# The driver produces no log of its own; it only moves bytes the library has already
+# buffered.  That split is deliberate -- see the file header in UsbCdcAcmDxe.c.
+#
+# It also has to load early in DXE: the earlier it runs, the less of the boot log is still
+# sitting in the ring waiting for a host.  haotian.dsc places it right after the USB stack.
+#
+# Depex carries gQcomUsbConfigProtocolGuid as well, not just gEfiUsbDeviceProtocolGuid.
+# The Qualcomm chain is UsbfnDwc3Dxe -> UsbDeviceDxe -> UsbConfigDxe -> UsbInitDxe, and
+# UsbInitDxe is what calls UsbInitStartController (clocks, PHY, controller mode).  Depexing
+# on gEfiUsbDeviceProtocolGuid alone was satisfied as soon as UsbDeviceDxe loaded, i.e. before
+# the controller was started, and Start() then failed.  Depending on the UsbConfig protocol
+# puts UsbConfigDxe ahead of this driver by dependency rather than by file order, which is
+# what actually holds under the DXE dispatcher.
+#
+
+[Sources]
+  UsbCdcAcmDxe.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  QcomPkg/QcomPkg.dec
+  haotianPkg/haotian.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  MemoryAllocationLib
+  TimerLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+  UefiLib
+
+[Protocols]
+  gEfiUsbDeviceProtocolGuid                 ## TO_START
+  gEfiUsbfnIoProtocolGuid                  ## CONSUMES
+  gEfiPlatformInfoProtocolGuid             ## CONSUMES
+  gEfiMemCardInfoProtocolGuid              ## CONSUMES
+  gEfiChipInfoProtocolGuid                 ## CONSUMES
+  gEfiDevicePathProtocolGuid               ## CONSUMES
+  gEfiDriverBindingProtocolGuid            ## CONSUMES
+
+[Guids]
+  # Declared in haotianPkg.dec (QcomPkg.dec omits it).  It is a protocol in practice, but it is
+  # declared under [Guids] there, and EDK2 requires the INF to reference a GUID in the same
+  # section the package declared it in.  Depex below accepts either.
+  gQcomUsbConfigProtocolGuid                ## TO_START
+
+  # Vendor device path node that identifies the USB controller handle UsbInitDxe creates.
+  # Used by the debug10 probe to find that handle; see ProbeUsbChain() in UsbCdcAcmDxe.c.
+  gUsbControllerInitGuid                   ## CONSUMES
+
+[Depex]
+  gEfiUsbDeviceProtocolGuid AND gQcomUsbConfigProtocolGuid

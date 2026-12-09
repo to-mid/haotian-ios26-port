@@ -1,0 +1,402 @@
+== XNULOADER run (usb) ==
+payload entry 'kernel' size 14757b8
+payload entry 'cmdline' size 32
+kernel va fffffff007004000..fffffff009a5c000 entry fffffff0075624a8
+kernel loaded at pa 8c3004000..8c5a5c000
+return slot patched at 8c35637f0, checkpoint 0
+identity d22
+front-cam-rotation-isp 0 (K90 mounting angle)
+nvram: no darwin_nvram: an empty image, for this run only
+cores for the kernel, in the order it takes them: 0 100 200 300 400 500 10000 10100
+device tree 8c5a5c000 len 4680, boot_args 8c5a6c000, top 8c5a70000
+cmdline: debug=0x8 ufs_shared_pa=0x00000000cecdb000 loader_return_after=15 epoch=1796721369 -v cpus=8 autounlock=1
+jumping to 8c35624a8
+kernel returned: log at 8c3e91000, 27495 bytes
+
+== KERNEL LOG ==
+Darwin Kernel Version 25.6.0: Mon Oct 26 12:50:44 CST 2026; builder:xnu12377[xnu-12377.121.6-1-gaec10a9-dirty]/BUILD/obj/DEVELOPMENT_ARM64_BCM2837
+pmap_startup() init/release time: 23855 microsec
+vm_page_bootstrap: 385833 free pages, 7383 wired pages
+VM bootstrap: 60 maps, 256 entries and 64 nodes available
+Enable all vm_debug options with boot-arg vm_debug=1
+Maximum number of VM swap files: 5
+gIOKitPageableFixed     : 0xfffffff194270000 - 0xfffffff1f4270000 (1536M)
+mb                      : 0xfffffff1f4270000 - 0xfffffff1fa270000 (96M)
+zones                   : 0xfffffff1fa270000 - 0xfffffff5fa270000 (16G)
+bsd_pageable            : 0xfffffff5fa270000 - 0xfffffff5fb4b8000 (18M)
+compressor              : 0xfffffff5fb4b8000 - 0xfffffff7234f0000 (4736M)
+zone_meta               : 0xfffffff7234f0000 - 0xfffffff7256cc000 (33M)
+ipc_kernel_copy_map     : 0xfffffff7256cc000 - 0xfffffff725ecc000 (8M)
+bufferhdr               : 0xfffffff725ecc000 - 0xfffffff7262c4000 (4064K)
+kmem_ptr_range_0        : 0xfffffff7262c4000 - 0xfffffff8ae0d8000 (6G)
+ipc_kernel_map          : 0xfffffff8ae0d8000 - 0xfffffff8b00d8000 (32M)
+kmem_data_private_range : 0xfffffff8b00d8000 - 0xfffffffa37ee8000 (6G)
+kmem_data_shared_range  : 0xfffffffa37ee8000 - 0xfffffffbbfcf8000 (6G)
+kmem_io                 : 0xfffffffbbfcf8000 - 0xfffffffbffcf8000 (1024M)
+vm: "vm_compressor_mode" is 2
+Unable to find vm tag  for btlog
+zone_init: map VM    0xfffffff1fa270000:0xfffffff293c08000 (2457M, 2457M usable)
+zone_init: map RO    0xfffffff293c08000:0xfffffff2c6f44000 (819M, 819M usable)
+zone_init: map GEN0  0xfffffff2c6f44000:0xfffffff3608dc000 (2457M, 2457M usable)
+zone_init: map GEN1  0xfffffff3608dc000:0xfffffff3fa274000 (2457M, 2457M usable)
+zone_init: map GEN2  0xfffffff3fa274000:0xfffffff493c0c000 (2457M, 2457M usable)
+zone_init: map GEN3  0xfffffff493c0c000:0xfffffff52d5a4000 (2457M, 2457M usable)
+zone_init: map DATA  0xfffffff52d5a4000:0xfffffff5fa270000 (3276M, 3276M usable)
+zone_init: metadata  0xfffffff723500000:0xfffffff724500000 (16M)
+zone_init: metabits  0xfffffff724500000:0xfffffff7256bc000 (17M)
+zone_init: extra     0:0 (0B)
+VM bootstrap done: 58 maps, 232 entries and 60 nodes left
+standard timeslicing quantum is 10000 us
+standard background quantum is 2500 us
+OSLog stream configured: stream: 8192 bytes, cache: 2112 bytes
+OSLog stream verification: 0
+Long logs support configured: size: 16384
+Firehose configured: 16 chunks, 8 io pages
+Log queues configured: slot count: 72, per-slot size: 32768, total size: 2359296
+[trap_telemetry] trap_telemetry_init
+mig_table_max_displ = 90 mach_kobj_count = 381
+kdp_core zlib memory 0x8000
+Serial requested, consistent debug disabled or debug boot arg not present, configuring debugging over serial
+iBoot version: iBoot-8422.100.650
+iBoot Stage 2 version: 
+IONVRAM.cpp:start:1447 - ...
+IONVRAM.cpp:initImageFormat:1586 - NVRAM size is 8192 bytes
+IONVRAM.cpp:getNVRAMProperties:1340 - _bankSize=0x2000, _bankCount=0x1, _currentBank=0
+IONVRAMCHRPHandler.cpp:unserializeImage:487 - NVRAM : commonPartitionOffset - 0x30, commonPartitionSize - 0x1fd0, systemPartitionOffset - 0xffffffff, systemPartitionSize - 0
+IONVRAMCHRPHandler.cpp:unserializeVariables:584 - _commonSize 0x1fd0, _systemSize 0
+IONVRAM.cpp:handleEphDM:1373 - ephemeral-data-mode not supported
+minicrypto: CE caps: AES=1 PMULL=1 SHA1=1 SHA256=1 SHA512=1 RNDR=1
+minicrypto: registered (ARMv8/v9 CE: AES, PMULL, SHA256, SHA512, RNDR; per-CPU PRNG pool)
+vm: creating swapout thread
+vm: creating swapfile creation thread
+vm: creating swapfile GC thread
+lockdown_mode: lockdown mode in nvram is off
+calling mpo_policy_init for vnguard
+Security policy loaded: Guarded vnode policy (vnguard)
+calling mpo_policy_init for AMFI
+Security policy loaded: Apple Mobile File Integrity (stand-in) (AMFI)
+calling mpo_policy_init for Sandbox
+Security policy loaded: Seatbelt sandbox policy (stand-in) (Sandbox)
+No POST boot-arg set.
+IOServicePH::kIOMessageSystemCapabilityChange: will 0xf->0xf
+IOServicePH::systemPowerChange to 0x30
+IOServicePH::kIOMessageSystemCapabilityChange: did 0xf->0xf
+GenericARMPE: platform "D22AP"
+psci: method=smc version=1.1 cpu_suspend=0x3 (osi=1 ext_stateid=1) psci_idle=0 psci_cl5=0
+GenericARMCPU: cpu 0 (phys id 0x0) registered
+GenericARMCPU: cpu 1 (phys id 0x100) registered
+GenericARMCPU: cpu 2 (phys id 0x200) registered
+GenericARMCPU: cpu 3 (phys id 0x300) registered
+GenericARMCPU: cpu 4 (phys id 0x400) registered
+GenericARMCPU: cpu 5 (phys id 0x500) registered
+GenericARMCPU: cpu 6 (phys id 0x10000) registered
+GenericARMCPU: cpu 7 (phys id 0x10100) registered
+GenericARMPE: 8 of 8 processors are running
+Copyright (c) 1982, 1986, 1989, 1991, 1993
+	The Regents of the University of California. All rights reserved.
+
+MAC Framework successfully initialized
+using 7748 buffer headers and 5922 cluster IO buffer headers
+ktriage_register_subsystem_strings: set subsystem 8 strings
+mbinit: done [96 MB total pool size, (64/32) split]
+New aio workqueue implementation selected
+MiniIOMobileFramebuffer: flip: gcc_disp_ahb_clk 88000003 -> 88000003
+MiniIOMobileFramebuffer: flip: mdss_gdsc fa22f800 (on)
+MiniIOMobileFramebuffer: flip: disp_cc_mdss_ahb_clk 08000001 -> 08000001
+MiniIOMobileFramebuffer: flip: disp_cc_mdss_non_gdsc_ahb_clk 08000000 -> 08000000
+dlil_init: Waiting for all the create dlil kernel threads to get scheduled at least once.
+dlil_init: All the created dlil kernel threads have been scheduled at least once. Proceeding.
+MiniIOMobileFramebuffer: flip: disp_cc_mdss_ahb1_clk 88000001 -> 88000001
+MiniIOMobileFramebuffer: flip: disp_cc_mdss_mdp_clk 08000001 -> 08000001
+MiniIOMobileFramebuffer: flip: disp_cc_mdss_vsync_clk 08000001 -> 08000001
+MiniIOMobileFramebuffer: dcs: fb_dcs=4
+MiniIOMobileFramebuffer: dcs: DSI0 version 20090000 ctrl 000001f5 status 00000005 fifo 00001010 lanes 00001f00 clk 0000023f
+MiniIOMobileFramebuffer: resting island black on the panel at 0,0, 0x0
+MiniIOMobileFramebuffer: display 1125x2436 on a panel of 1440x3200 (5760 bytes per row)
+MiniIOMobileFramebuffer: dcs: dma ctrl 14000000 offset d4919000 length 00000004; trig 80000004 (dma trigger 4, block dma within frame 0); reg390 00000000 tpg 00000000
+ifnet_attach: All kernel threads created for interface lo0 have been scheduled at least once. Proceeding.
+skip attaching fsw to lo0 using legacy TX model
+Waiting on <dict ID="0"><key>IOProviderClass</key><string ID="1">IOMedia</string><key>Content</key><string ID="2">Apple_HFS</string></dict>
+MiniIOMobileFramebuffer: reserved 96 MB runtime recording buffer at 0x8c895c000
+MiniAppleARMBacklight: brightness 5 to 6750, 5 to 400 nits, start 6750 (400.000 nits); calibration 5/140/400 nits, marketing table of 11
+MiniIOMobileFramebuffer: dcs: int 00100500 timeout 00000000 ack 00000000 rdbk ctrl 000c0000 data0 2202661c datatype0 22211211; intf1 frames +6 in 100 ms
+MiniIOMobileFramebuffer: dcs: read 0a: data0 229c0012 (was 2202661c) -> 39936; datatype0 22211211 rdbk ctrl 00100000 ack 00000000->00000000 timeout 00000000->00000000 int 00100500
+MiniIOMobileFramebuffer: dcs: read 52: data0 221a5e17 (was 229c0012) -> 6750; datatype0 22211211 rdbk ctrl 00140000 ack 00000000->00000000 timeout 00000000->00000000 int 00100500
+MiniIOMobileFramebuffer: dcs: the panel's brightness at the start 0x1a5e
+MiniIOMobileFramebuffer: dcs: write #1 51 1a 5e done in 33 us; status 00000000 fifo 11111010 timeout 00000000 int 00100500 ack 00000000
+MiniIOMobileFramebuffer: dcs: brightness goes to the panel
+
+--- loader_return_after expired ---
+
+--- kernel message buffer ---
+[  296.246721]:  vm_cache_geometry_colors: 0
+[  296.246723]: do_cacheid() - 512 bytes Unknown cache (I:256 D:256 (separate)), 12-way assoc, 64 bytes/line
+[  296.246727]: [processor_init] processor 0 belongs to processor set 0 of type 0
+[  296.247049]: kprintf initialized
+[  296.247115]: initialize_screen: b=FC800000, w=000005A0, h=00000C80, r=00001680, d=00000000
+[  296.247147]: pe_arm_init_interrupts: args: 0xfffffff007e1af60
+[  296.247151]: pe_arm_map_interrupt_controller: soc_phys:  0x400000
+[  296.247155]: pe_arm_map_interrupt_controller: failed to find the interrupt-controller.
+[  296.247160]: pe_arm_init_debug: failed to find cpu-debug-interface
+[  296.247187]: gic: v3, distributor 0xfffffff191e14000, cpu 0's redistributor 0xfffffff191e24000, virtual timer on PPI 27
+[  296.247201]: Darwin Kernel Version 25.6.0: Mon Oct 26 12:50:44 CST 2026; builder:xnu12377[xnu-12377.121.6-1-gaec10a9-dirty]/BUILD/obj/DEVELOPMENT_ARM64_BCM2837
+[  296.247215]: scale_setup: task_max=512 base=512 scale=2 max_mem_actual=6442450944
+[  296.276238]: pmap_startup() init/release time: 23855 microsec
+[  296.276245]: vm_page_bootstrap: 385833 free pages, 7383 wired pages
+[  296.282872]: VM bootstrap: 60 maps, 256 entries and 64 nodes available
+[  296.282878]: Enable all vm_debug options with boot-arg vm_debug=1
+[  296.282901]: Maximum number of VM swap files: 5
+[  296.282994]: gIOKitPageableFixed     : 0xfffffff194270000 - 0xfffffff1f4270000 (1536M)
+[  296.283001]: mb                      : 0xfffffff1f4270000 - 0xfffffff1fa270000 (96M)
+[  296.283007]: zones                   : 0xfffffff1fa270000 - 0xfffffff5fa270000 (16G)
+[  296.283013]: bsd_pageable            : 0xfffffff5fa270000 - 0xfffffff5fb4b8000 (18M)
+[  296.283018]: compressor              : 0xfffffff5fb4b8000 - 0xfffffff7234f0000 (4736M)
+[  296.283024]: zone_meta               : 0xfffffff7234f0000 - 0xfffffff7256cc000 (33M)
+[  296.283030]: ipc_kernel_copy_map     : 0xfffffff7256cc000 - 0xfffffff725ecc000 (8M)
+[  296.283036]: bufferhdr               : 0xfffffff725ecc000 - 0xfffffff7262c4000 (4064K)
+[  296.283042]: kmem_ptr_range_0        : 0xfffffff7262c4000 - 0xfffffff8ae0d8000 (6G)
+[  296.283047]: ipc_kernel_map          : 0xfffffff8ae0d8000 - 0xfffffff8b00d8000 (32M)
+[  296.283053]: kmem_data_private_range : 0xfffffff8b00d8000 - 0xfffffffa37ee8000 (6G)
+[  296.283059]: kmem_data_shared_range  : 0xfffffffa37ee8000 - 0xfffffffbbfcf8000 (6G)
+[  296.283064]: kmem_io                 : 0xfffffffbbfcf8000 - 0xfffffffbffcf8000 (1024M)
+[  296.283073]: vm: "vm_compressor_mode" is 2
+[  296.283079]: Unable to find vm tag  for btlog
+[  296.283097]: zone_init: map VM    0xfffffff1fa270000:0xfffffff293c08000 (2457M, 2457M usable)
+[  296.283107]: zone_init: map RO    0xfffffff293c08000:0xfffffff2c6f44000 (819M, 819M usable)
+[  296.283116]: zone_init: map GEN0  0xfffffff2c6f44000:0xfffffff3608dc000 (2457M, 2457M usable)
+[  296.283126]: zone_init: map GEN1  0xfffffff3608dc000:0xfffffff3fa274000 (2457M, 2457M usable)
+[  296.283135]: zone_init: map GEN2  0xfffffff3fa274000:0xfffffff493c0c000 (2457M, 2457M usable)
+[  296.283144]: zone_init: map GEN3  0xfffffff493c0c000:0xfffffff52d5a4000 (2457M, 2457M usable)
+[  296.283156]: zone_init: map DATA  0xfffffff52d5a4000:0xfffffff5fa270000 (3276M, 3276M usable)
+[  296.283165]: zone_init: metadata  0xfffffff723500000:0xfffffff724500000 (16M)
+[  296.283170]: zone_init: metabits  0xfffffff724500000:0xfffffff7256bc000 (17M)
+[  296.283175]: zone_init: extra     0:0 (0B)
+[  296.283290]: VM bootstrap done: 58 maps, 232 entries and 60 nodes left
+[  296.290640]: IOKit IOMD setownership ENABLED
+[  296.290643]: ATM subsystem is initialized
+[  296.291450]: standard timeslicing quantum is 10000 us
+[  296.291454]: standard background quantum is 2500 us
+[  296.291461]: Scheduler: Default of clutch
+[  296.291463]: Setting scheduler priority decay band limit 18
+[  296.291471]: [processor_init] processor 1 belongs to processor set 0 of type 0
+[  296.291479]: [processor_init] processor 2 belongs to processor set 0 of type 0
+[  296.291485]: [processor_init] processor 3 belongs to processor set 0 of type 0
+[  296.291492]: [processor_init] processor 4 belongs to processor set 0 of type 0
+[  296.291499]: [processor_init] processor 5 belongs to processor set 0 of type 0
+[  296.291506]: [processor_init] processor 6 belongs to processor set 0 of type 0
+[  296.291512]: [processor_init] processor 7 belongs to processor set 0 of type 0
+[  296.291644]: OSLog stream configured: stream: 8192 bytes, cache: 2112 bytes
+[  296.291650]: OSLog stream verification: 0
+[  296.291657]: Long logs support configured: size: 16384
+[  296.291873]: Firehose configured: 16 chunks, 8 io pages
+[  296.292257]: Log queues configured: slot count: 72, per-slot size: 32768, total size: 2359296
+[  296.292265]: [trap_telemetry] trap_telemetry_init
+[  296.292306]: mig_table_max_displ = 90 mach_kobj_count = 381
+[  296.292362]: BANK subsystem is initialized
+[  296.294989]: suspend_cluster_powerdown_locked>calling sched_update_powered_cores to suspend powerdown
+[  296.294997]: kdp_core zlib memory 0x8000
+[  296.295041]: Registered coredump handler for kernel
+[  296.295043]: Serial requested, consistent debug disabled or debug boot arg not present, configuring debugging over serial
+[  296.295051]: Initializing serial KDP
+[  296.301119]: iBoot version: iBoot-8422.100.650
+[  296.301155]: iBoot Stage 2 version: 
+[  296.304203]: IONVRAM.cpp:start:1447 - ...
+[  296.304270]: IONVRAM.cpp:initImageFormat:1586 - NVRAM size is 8192 bytes
+[  296.304335]: IONVRAM.cpp:getNVRAMProperties:1340 - _bankSize=0x2000, _bankCount=0x1, _currentBank=0
+[  296.304480]: IONVRAMCHRPHandler.cpp:unserializeImage:487 - NVRAM : commonPartitionOffset - 0x30, commonPartitionSize - 0x1fd0, systemPartitionOffset - 0xffffffff, systemPartitionSize - 0
+[  296.304655]: IONVRAMCHRPHandler.cpp:unserializeVariables:584 - _commonSize 0x1fd0, _systemSize 0
+[  296.304741]: IONVRAM.cpp:handleEphDM:1373 - ephemeral-data-mode not supported
+[  296.305267]: minicrypto: CE caps: AES=1 PMULL=1 SHA1=1 SHA256=1 SHA512=1 RNDR=1
+[  296.305336]: minicrypto: registered (ARMv8/v9 CE: AES, PMULL, SHA256, SHA512, RNDR; per-CPU PRNG pool)
+[  296.305428]: ulock_initialize>thread_max=5120, ull_hash_buckets=2048
+[  296.305603]: vm: creating swapout thread
+[  296.305640]: vm: creating swapfile creation thread
+[  296.305685]: vm: creating swapfile GC thread
+[  296.305749]: lockdown_mode: lockdown mode in nvram is off
+[  296.305836]: calling mpo_policy_init for vnguard
+[  296.305875]: Security policy loaded: Guarded vnode policy (vnguard)
+[  296.305932]: calling mpo_policy_init for AMFI
+[  296.305966]: Security policy loaded: Apple Mobile File Integrity (stand-in) (AMFI)
+[  296.306036]: calling mpo_policy_init for Sandbox
+[  296.306073]: Security policy loaded: Seatbelt sandbox policy (stand-in) (Sandbox)
+[  296.308974]: No POST boot-arg set.
+[  296.309908]: PMRD: PMTraceWorker 0x50f20cd4d1d890c7
+[  296.310093]: PMRD: power event 7 args 0x50f20cd43849fc77 0x0
+[  296.310147]: PMRD: changePowerStateWithTagToPriv(ON_STATE, 10001)
+[  296.310295]: PMRD: power event 7 args 0x50f20cd4384a03f7 0x0
+[  296.310347]: PMRD: PowerChangeOverride (OFF_STATE->ON_STATE, f, 0x2) tag 0x20064
+[  296.310357]: IOServicePH::kIOMessageSystemCapabilityChange: will 0xf->0xf
+[  296.310422]: PMRD: sysPowerDownHandler message kIOMessageSystemCapabilityChange
+[  296.310424]: PMRD: sysPowerDownHandler cap f -> f (flags 1)
+[  296.310432]: IOServicePH::systemPowerChange to 0x30
+[  296.310523]: IOServicePH::kIOMessageSystemCapabilityChange: did 0xf->0xf
+[  296.310584]: PMRD: sysPowerDownHandler message kIOMessageSystemCapabilityChange
+[  296.310586]: PMRD: sysPowerDownHandler cap f -> f (flags 2)
+[  296.310589]: PMRD: tellChangeUp OFF_STATE->ON_STATE
+[  296.310594]: PMRD: PowerChangeDone: OFF_STATE->ON_STATE
+[  296.310595]: PMRD: Force re-evaluating aggressiveness
+[  296.310597]: PMRD: changePowerStateWithTagToPriv(ON_STATE, 30002)
+[  296.310602]: PMRD: PowerChangeOverride (ON_STATE->ON_STATE, f, 0x2) tag 0x10001
+[  296.310605]: PMRD: PowerChangeDone: ON_STATE->ON_STATE
+[  296.310607]: PMRD: PowerChangeOverride (ON_STATE->ON_STATE, f, 0x302) tag 0x40064
+[  296.310612]: PMRD: PowerChangeDone: ON_STATE->ON_STATE
+[  296.310617]: PMRD: adjustPowerState ON_STATE, asap 0, idleSleepEnabled 0, _aotNow 0
+[  296.310619]: PMRD: changePowerStateWithTagToPriv(ON_STATE, 50008)
+[  296.310624]: PMRD: PowerChangeOverride (ON_STATE->ON_STATE, f, 0x2) tag 0x30002
+[  296.310626]: PMRD: PowerChangeDone: ON_STATE->ON_STATE
+[  296.310630]: PMRD: PowerChangeOverride (ON_STATE->ON_STATE, f, 0x2) tag 0x50008
+[  296.310632]: PMRD: PowerChangeDone: ON_STATE->ON_STATE
+[  296.311296]: GenericARMPE: platform "D22AP"
+[  296.311355]: psci: method=smc version=1.1 cpu_suspend=0x3 (osi=1 ext_stateid=1) psci_idle=0 psci_cl5=0
+[  296.311462]: cpu_start() cpu: 0
+[  296.311475]: GenericARMCPU: cpu 0 (phys id 0x0) registered
+[  296.311556]: cpu_start() cpu: 1
+[  296.315012]: gic: v3, distributor 0xfffffff191e14000, cpu 1's redistributor 0xfffffff191e64000, virtual timer on PPI 27
+[  296.315018]: arm_cpu_init(): cpu 1 online
+[  296.316045]: GenericARMCPU: cpu 1 (phys id 0x100) registered
+[  296.316151]: cpu_start() cpu: 2
+[  296.319969]: gic: v3, distributor 0xfffffff191e14000, cpu 2's redistributor 0xfffffff191ea4000, virtual timer on PPI 27
+[  296.319976]: arm_cpu_init(): cpu 2 online
+[  296.320911]: GenericARMCPU: cpu 2 (phys id 0x200) registered
+[  296.320995]: cpu_start() cpu: 3
+[  296.324816]: gic: v3, distributor 0xfffffff191e14000, cpu 3's redistributor 0xfffffff191ee4000, virtual timer on PPI 27
+[  296.324824]: arm_cpu_init(): cpu 3 online
+[  296.325743]: GenericARMCPU: cpu 3 (phys id 0x300) registered
+[  296.325861]: cpu_start() cpu: 4
+[  296.329680]: gic: v3, distributor 0xfffffff191e14000, cpu 4's redistributor 0xfffffff191f24000, virtual timer on PPI 27
+[  296.329687]: arm_cpu_init(): cpu 4 online
+[  296.330617]: GenericARMCPU: cpu 4 (phys id 0x400) registered
+[  296.330699]: cpu_start() cpu: 5
+[  296.334511]: gic: v3, distributor 0xfffffff191e14000, cpu 5's redistributor 0xfffffff191f64000, virtual timer on PPI 27
+[  296.334518]: arm_cpu_init(): cpu 5 online
+[  296.335445]: GenericARMCPU: cpu 5 (phys id 0x500) registered
+[  296.335527]: cpu_start() cpu: 6
+[  296.340779]: gic: v3, distributor 0xfffffff191e14000, cpu 6's redistributor 0xfffffff191fa4000, virtual timer on PPI 27
+[  296.340790]: arm_cpu_init(): cpu 6 online
+[  296.341180]: GenericARMCPU: cpu 6 (phys id 0x10000) registered
+[  296.341263]: cpu_start() cpu: 7
+[  296.345124]: gic: v3, distributor 0xfffffff191e14000, cpu 7's redistributor 0xfffffff191fe4000, virtual timer on PPI 27
+[  296.345135]: arm_cpu_init(): cpu 7 online
+[  296.346020]: GenericARMCPU: cpu 7 (phys id 0x10100) registered
+[  296.346090]: GenericARMPE: 8 of 8 processors are running
+[  296.346111]: Copyright (c) 1982, 1986, 1989, 1991, 1993
+	The Regents of the University of California. All rights reserved.
+
+[  296.346120]: bsd_init: calling kauth_init
+[  296.346124]: bsd_init: calling process_name
+[  296.346127]: bsd_init: calling get_bsdthread_info
+[  296.346128]: MAC Framework successfully initialized
+[  296.346261]: bsd_init: calling chgproccnt
+[  296.346263]: bsd_init: calling kmem_suballoc
+[  296.346277]: bsd_init: calling bsd_bufferinit
+[  296.347514]: using 7748 buffer headers and 5922 cluster IO buffer headers
+[  296.347587]: bsd_init: calling IOKitInitializeTime
+[  296.347612]: clock_initialize_calendar system does not have monotonic clock
+[  296.347615]: bsd_init: calling vfsinit
+[  296.347830]: ktriage_register_subsystem_strings: set subsystem 8 strings
+[  296.347923]: bsd_init: calling proc_uuid_policy_init()
+[  296.348015]: bsd_init: calling mbinit
+[  296.348022]: mbinit: done [96 MB total pool size, (64/32) split]
+[  296.348079]: bsd_init: calling knote_init
+[  296.348080]: bsd_init: calling eventhandler_init
+[  296.348082]: bsd_init: calling aio_init
+[  296.348083]: New aio workqueue implementation selected
+[  296.348144]: bsd_init: calling pshm_cache_init
+[  296.348145]: bsd_init: calling psem_cache_init
+[  296.348164]: bsd_init: calling nwk_wq_init
+[  296.348172]: bsd_init: calling dlil_init
+[  296.348175]: SK: netagent is enabled by default for this platform
+[  296.348289]: DLIL: running SUM16 self-tests ... MiniIOMobileFramebuffer: flip: gcc_disp_ahb_clk 88000003 -> 88000003
+[  296.348666]: MiniIOMobileFramebuffer: flip: mdss_gdsc fa22f800 (on)
+[  296.348728]: MiniIOMobileFramebuffer: flip: disp_cc_mdss_ahb_clk 08000001 -> 08000001
+[  296.348809]: MiniIOMobileFramebuffer: flip: disp_cc_mdss_non_gdsc_ahb_clk 08000000 -> 08000000
+[  296.348917]: PASSED
+[  296.348984]: dlil_init: Waiting for all the create dlil kernel threads to get scheduled at least once.
+[  296.349091]: dlil_init: All the created dlil kernel threads have been scheduled at least once. Proceeding.
+[  296.349185]: bsd_init: calling socketinit
+[  296.349189]: bsd_init: calling domaininit
+[  296.349327]: igmp_init: initializing
+[  296.349357]: mld_init: initializing
+[  296.349384]: bsd_init: calling skywalk_init
+[  296.349404]: SK[0]: skmem_region_init              seg_size 16384, md_seg_size 16384, drv_buf_seg_size 65536 [eff 65536], usr_buf_seg_size 16384
+[  296.350104]: SK[0]: nx_fsw_prov_init               initializing com.apple.nexus.flowswitch
+[  296.350107]: SK[0]: nxdom_prov_add                 nxdom_prov 0xfffffff007df6dd8 (com.apple.nexus.flowswitch) dom flowswitch
+[  296.350116]: SK[0]: nx_upipe_prov_init             initializing com.apple.nexus.upipe
+[  296.350118]: SK[0]: nxdom_prov_add                 nxdom_prov 0xfffffff007df8488 (com.apple.nexus.upipe) dom upipe
+[  296.350126]: SK[0]: nx_kpipe_prov_init             initializing com.apple.nexus.kpipe
+[  296.350129]: SK[0]: nxdom_prov_add                 nxdom_prov 0xfffffff007df8ea0 (com.apple.nexus.kpipe) dom kpipe
+[  296.350136]: SK[0]: nx_netif_prov_init             initializing com.apple.nexus.netif
+[  296.350139]: SK[0]: nxdom_prov_add                 nxdom_prov 0xfffffff007df7880 (com.apple.nexus.netif) dom netif
+[  296.350146]: SK[0]: nx_netif_prov_init             initializing com.apple.nexus.netif.compat
+[  296.350148]: SK[0]: nxdom_prov_add                 nxdom_prov 0xfffffff007df7990 (com.apple.nexus.netif.compat) dom netif
+[  296.350164]: SK[0]: ch_redzone_init                __ch_umd_redzone_cookie: 0xc3c8a5e550375e00
+[  296.350225]: SK[0]: netns_init                     initializing global namespaces
+[  296.350257]: SK[0]: netns_init                     initialized netns
+[  296.350265]: SK[0]: protons_init                   initialized protons
+[  296.350267]: SK[0]: flowidns_init                  initialized flow ID namespace
+[  296.350277]: Skywalk: running self-tests
+[  296.350279]: Skywalk: sk_copy64_8 ... PASSED
+[  296.350280]: Skywalk: sk_copy32_8 ... PASSED
+[  296.350282]: Skywalk: sk_copy64_16 ... PASSED
+[  296.350284]: Skywalk: sk_copy32_16 ... PASSED
+[  296.350285]: Skywalk: sk_copy64_20 ... PASSED
+[  296.350287]: Skywalk: sk_copy64_24 ... PASSED
+[  296.350289]: Skywalk: sk_copy64_32 ... PASSED
+[  296.350290]: Skywalk: sk_copy32_32 ... PASSED
+[  296.350292]: Skywalk: sk_copy64_40 ... PASSED
+[  296.350293]: Skywalk: sk_copy64_64x ... PASSED
+[  296.350295]: Skywalk: sk_copy64_32x ... PASSED
+[  296.350296]: Skywalk: sk_copy64_8x ... PASSED
+[  296.350298]: Skywalk: sk_copy64_4x ... PASSED
+[  296.350299]: Skywalk: sk_zero_16 ... PASSED
+[  296.350301]: Skywalk: sk_zero_32 ... PASSED
+[  296.350302]: Skywalk: sk_zero_48 ... PASSED
+[  296.350304]: Skywalk: sk_zero_128 ... PASSED
+[  296.350320]: Skywalk: memcmp mask ... PASSED
+[  296.350831]: bsd_init: calling memorystatus_freeze_init
+[  296.350832]: bsd_init: calling memorystatus_init
+[  296.350891]: MiniIOMobileFramebuffer: flip: disp_cc_mdss_ahb1_clk 88000001 -> 88000001
+[  296.350911]: bsd_init: calling sysctl_mib_init
+[  296.350913]: bsd_init: calling bsd_autoconf
+[  296.350914]: bsd_autoconf: calling kminit
+[  296.350973]: MiniIOMobileFramebuffer: flip: disp_cc_mdss_mdp_clk 08000001 -> 08000001
+[  296.351055]: MiniIOMobileFramebuffer: flip: disp_cc_mdss_vsync_clk 08000001 -> 08000001
+[  296.351144]: MiniIOMobileFramebuffer: dcs: fb_dcs=4
+[  296.351202]: MiniIOMobileFramebuffer: dcs: DSI0 version 20090000 ctrl 000001f5 status 00000005 fifo 00001010 lanes 00001f00 clk 0000023f
+[  296.351208]: MiniIOMobileFramebuffer: resting island black on the panel at 0,0, 0x0
+[  296.351214]: MiniIOMobileFramebuffer: display 1125x2436 on a panel of 1440x3200 (5760 bytes per row)
+[  296.351484]: MiniIOMobileFramebuffer: dcs: dma ctrl 14000000 offset d4919000 length 00000004; trig 80000004 (dma trigger 4, block dma within frame 0); reg390 00000000 tpg 00000000
+[  296.353058]: bsd_init: calling loopattach
+[  296.353084]: ifclassq instance 0xfffffff3608c9800 createdigmp_domifattach: called for ifp lo
+[  296.353110]: igmp_domifattach: allocated igmp_ifinfo for ifp lo
+[  296.353112]: mld_domifattach: called for ifp lo0
+[  296.353115]: mld_domifattach: allocated mld_ifinfo for ifp lo0
+[  296.353117]: ifnet_attach: All kernel threads created for interface lo0 have been scheduled at least once. Proceeding.
+[  296.353254]: lo0: attached
+[  296.353257]: bsd_init: calling ether_family_init
+[  296.353282]: SK[0]: nxdom_prov_ext_init            initializing com.apple.feth
+[  296.353285]: SK[0]: nxdom_prov_add                 nxdom_prov 0xfffffff52d4bab00 (com.apple.feth) dom netif
+[  296.353296]: SK[0]: nxdom_prov_ext_init            initializing com.apple.headless
+[  296.353298]: SK[0]: nxdom_prov_add                 nxdom_prov 0xfffffff52d4b9de0 (com.apple.headless) dom netif
+[  296.353320]: SK[0]: nxdom_prov_ext_init            initializing com.apple.utun
+[  296.353322]: SK[0]: nxdom_prov_add                 nxdom_prov 0xfffffff52d4babe0 (com.apple.utun) dom netif
+[  296.353332]: SK[0]: nxdom_prov_ext_init            initializing com.apple.ipsec
+[  296.353334]: SK[0]: nxdom_prov_add                 nxdom_prov 0xfffffff52d4bacc0 (com.apple.ipsec) dom netif
+[  296.353352]: SK[0]: nxdom_prov_ext_init            initializing com.apple.redirect
+[  296.353353]: SK[0]: nxdom_prov_add                 nxdom_prov 0xfffffff52d4bada0 (com.apple.redirect) dom netif
+[  296.353366]: kctl_test_init ctl_sendsize 262144 ctl_recvsize 2097152kctl_test_register: OK kctlref 0xb000b kctlid b ctl_sendsize 262144 ctl_recvsize 2097152bsd_init: calling net_init_run
+[  296.353397]: skip attaching fsw to lo0 using legacy TX model
+[  296.353528]: Reinit'd ND information for interface lo0
+[  296.353591]: bsd_init: calling inittodr
+[  296.353593]: bsd_init: calling setconf
+[  296.353633]: Waiting on <dict ID="0"><key>IOProviderClass</key><string ID="1">IOMedia</string><key>Content</key><string ID="2">Apple_HFS</string></dict>
+[  296.357945]: MiniIOMobileFramebuffer: reserved 96 MB runtime recording buffer at 0x8c895c000
+[  296.358158]: MiniAppleARMBacklight: brightness 5 to 6750, 5 to 400 nits, start 6750 (400.000 nits); calibration 5/140/400 nits, marketing table of 11
+[  296.452669]: MiniIOMobileFramebuffer: dcs: int 00100500 timeout 00000000 ack 00000000 rdbk ctrl 000c0000 data0 2202661c datatype0 22211211; intf1 frames +6 in 100 ms
+[  296.453643]: MiniIOMobileFramebuffer: dcs: read 0a: data0 229c0012 (was 2202661c) -> 39936; datatype0 22211211 rdbk ctrl 00100000 ack 00000000->00000000 timeout 00000000->00000000 int 00100500
+[  296.454211]: MiniIOMobileFramebuffer: dcs: read 52: data0 221a5e17 (was 229c0012) -> 6750; datatype0 22211211 rdbk ctrl 00140000 ack 00000000->00000000 timeout 00000000->00000000 int 00100500
+[  296.454396]: MiniIOMobileFramebuffer: dcs: the panel's brightness at the start 0x1a5e
+[  296.454536]: MiniIOMobileFramebuffer: dcs: write #1 51 1a 5e done in 33 us; status 00000000 fifo 11111010 timeout 00000000 int 00100500 ack 00000000
+[  296.454676]: MiniIOMobileFramebuffer: dcs: brightness goes to the panel
+
+== END OF LOG ==

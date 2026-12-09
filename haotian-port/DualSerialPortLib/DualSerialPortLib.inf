@@ -1,0 +1,41 @@
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = DualSerialPortLib
+  FILE_GUID                      = 3F8B2C64-9D17-4A5E-B3C8-6E20F4A9D7B5
+  MODULE_TYPE                    = BASE
+  VERSION_STRING                 = 1.0
+  LIBRARY_CLASS                  = SerialPortLib
+
+#
+# SerialPortLib wrapper for haotian: every DEBUG() byte goes to the panel (unchanged upstream
+# behaviour) and into a ring that UsbCdcAcmDxe drains over a CDC-ACM gadget.
+#
+# Being a library rather than a driver is the point: it is linked into SEC/PEI modules too, so
+# the early log that explains a boot failure is retained until a host attaches.  A DXE driver
+# cannot capture any of that.
+#
+# haotian.dsc selects this only for DEBUG:
+#
+#   !if $(TARGET) == DEBUG
+#     SerialPortLib|haotianPkg/Library/DualSerialPortLib/DualSerialPortLib.inf
+#   !endif
+#
+# RELEASE stays on BaseSerialPortLibNull so a shipping image carries no debug gadget.
+#
+# Note the absence of MemoryAllocationLib.  The log ring lives at a fixed physical address from
+# the memory map rather than in the pool, because this library is linked into SEC where there is
+# no heap at all.  See DualSerialPortLib.h.
+#
+
+[Sources]
+  DualSerialPortLib.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  SiliciumPkg/SiliciumPkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  FrameBufferSerialPortLibImpl
