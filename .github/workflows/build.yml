@@ -20,8 +20,8 @@ on:
       target:
         description: "all / kernel / userland / uefi"
         default: all
-  push:
-    branches: [main]
+  # 只手动触发：本仓库是交接文档 + 历史产物，日常提交不该跑 20 分钟以上的构建。
+  # 需要时 Actions → build-ios26 → Run workflow。
 
 env:
   # TODO: 改成你的 fork 与实际目录
