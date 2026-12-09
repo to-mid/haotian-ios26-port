@@ -54,7 +54,8 @@ XBL/ABL（原厂）
 
 | 路径 | 内容 |
 |---|---|
-| `README.md` / `STATUS.md` / `SETUP.md` | 交接三件套：索引、进度与卡点、环境与复现 |
+| `README.md` / `STATUS.md` / `SETUP.md` | 交接四件套：索引、进度与卡点、环境与命令 |
+| `REPRODUCE.md` / `MANIFEST.md` | **从零复刻的完整步骤**（含每步验收信号）与 release 资产清单/校验值 |
 | `haotian-port/` | **主工作区**。13 份调研文档 + 自研驱动源码 + debug7~11 镜像与构建报告 |
 | `haotian-port/*.md` | 硬件清单、内存图、面板时序、UFS/USB 调研、启动链、阶段二方案、内核构建 |
 | `haotian-port/UefiTraceDxe/` `UsbCdcAcmDxe/` `DualSerialPortLib/` | 三个自研 UEFI 驱动/库（日志落盘、USB CDC-ACM、双通道串口） |
@@ -79,6 +80,10 @@ XBL/ABL（原厂）
 | UniXNU 官方文档对照（我们为何不走它） | `haotian-port/unixnu-doc-findings.md` |
 
 ## 不在仓库里的东西（同样重要）
+
+> 已经打进 **Release `v1.0-20261209`** 的：UEFI 镜像、内核、载荷、`root26.apfs`、编译好的用户态、
+> `~/kxnu` 改动层、`~/k90top` 快照（共约 41 MB）。清单与 SHA256 见 [MANIFEST.md](MANIFEST.md)。
+> **只有 10.3 GB 的 `system26.apfs` 进不了 release**（超过单文件 2 GiB 上限），按 [REPRODUCE.md](REPRODUCE.md) 从 IPSW 重建。
 
 | 东西 | 在哪 | 丢了会怎样 |
 |---|---|---|

@@ -18,7 +18,8 @@ import paramiko
 HOST = os.environ.get("VM_HOST", "192.168.20.62")
 USER = os.environ.get("VM_USER", "tomid")
 PASS = os.environ.get("VM_PASS", "")
-if not PASS:/n    sys.exit("请设置 VM_PASS 环境变量（VM 密码）")
+if not PASS:
+    sys.exit("请设置 VM_PASS 环境变量（VM 密码）")
 PORT = int(os.environ.get("VM_PORT", "22"))
 
 
