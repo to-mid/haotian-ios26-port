@@ -33,7 +33,14 @@ printf 'total  = %d (0x%x)\nwindow = %d (0x%x)\n' "$TOTAL" "$TOTAL" "$WINDOW" "$
 # 必须带 "begin"：loader_ramdisk.inc:159 的 streaming 协议（每块累计、到齐才发布 md0）。
 # 不带 begin 会落到 loader_06_usb_entry.inc:708 的旧一次性分支 —— 只有下一次下载算常驻镜像，
 # 后续块全被当成 payload 覆盖，md0 最终只有第一块的大小。
-"$FB" oem ramdisk begin "$(printf %x "$TOTAL")" "$(printf %x "$WINDOW")"
+timeout 90 "$FB" oem ramdisk begin "$(printf %x "$TOTAL")" "$(printf %x "$WINDOW")" 2>&1 | tail -2
+# begin 之后必须确认 loader 真的进入接收态：上一次中断会留下未释放的窗口，
+# 此时它会回 "failed <used> <total> <window>"，继续上传只会全部失败。
+ST=$(timeout 30 "$FB" getvar ramdisk-state 2>&1 | head -1)
+echo "  ramdisk-state: $ST"
+case "$ST" in
+*failed*) echo "loader 拒绝分配窗口（上一次中断没释放内存）。先 fastboot reboot-bootloader 再 boot loader 镜像。" >&2; exit 3;;
+esac
 
 # 分块落在镜像同一块盘（D 盘）并**保留**，便于中断后续传。
 # 注意：CHUNK 不能太大 —— fastboot.exe 用 malloc 把整块读进内存，主机内存紧张时
@@ -52,34 +59,65 @@ while [ "$i" -lt "$NCHUNK" ]; do
 	i=$((i + 1))
 	SZ=$(stat -c %s "$f")
 	printf '[%d/%d] %s bytes  ' "$i" "$NCHUNK" "$SZ"
+	# 单块必须有超时：设备掉线时 fastboot.exe 会无限等 "< waiting for any device >"，
+	# 卡住的进程又会在 USB 恢复后抢到设备，把 loader 拖进半途接收态。
 	ok=0
 	for attempt in 1 2 3; do
-		if "$FB" stage "$f" 2>&1 | grep -q OKAY; then
+		if timeout 120 "$FB" stage "$f" 2>&1 | grep -q OKAY; then
 			ok=1
 			break
 		fi
 		echo "  (重试 $attempt)"
 		sleep 3
 	done
-	[ "$ok" = 1 ] || { echo "块 $i 上传失败（已保留在 $TMP，可重跑本脚本续传）。" >&2; exit 1; }
+	[ "$ok" = 1 ] || {
+		echo "块 $((i + 1)) 上传失败。" >&2
+		echo "注意：loader 此时处于半途接收态，窗口内存未释放，直接重跑会得到 ramdisk-state=failed。" >&2
+		echo "恢复步骤：fastboot reboot-bootloader → fastboot boot Mu-haotian-xnu2.img → 再跑本脚本。" >&2
+		exit 2
+	}
 	# 每 20 块查一次 loader 自己的累计，确认 streaming 真的在累加
 	if [ $((i % 20)) -eq 0 ] || [ "$i" -eq "$NCHUNK" ]; then
 		echo "  ramdisk-state: $("$FB" getvar ramdisk-state 2>&1 | grep -v '^Finished' | head -1)"
 	fi
 done
 
-"$FB" stage "$PAYLOAD"
-"$FB" oem run
-# 内核运行期间 USB 被内核接管，loader 不应答；轮询设备回来再取结果
-echo "--- 等内核返回（loader_return_after / iOS 关机都会让它回来）---"
-for i in $(seq 1 120); do
-	sleep 5
-	"$FB" devices 2>/dev/null | grep -q xnuloader && { echo "  loader 回来了 ($((i * 5))s)"; break; }
-done
-"$FB" getvar result 2>&1 | head -1
+if ! timeout 120 "$FB" stage "$PAYLOAD" 2>&1 | grep -q OKAY; then
+	echo "payload 上传失败（设备掉线？）" >&2; exit 4
+fi
+timeout 60 "$FB" oem run 2>&1 | tail -1
 
-"$FB" oem log >/dev/null 2>&1 || true
-"$FB" get_staged "$OUT/ramdisk-run.log" || true
+# 命令表（loader_06_usb_entry.inc:5）写明：getvar result 会"blocks until the kernel is back"，
+# 运行期轮询它只会一直阻塞。正确的收工方式是 oem stop（内核每秒查 loader_live.stop，
+# loader_return.c:946）：boot task 几秒就完，留 25 秒观察，然后喊停。
+echo "--- 内核已启动；等 loader_return_after 触发后回来 ---"
+result_now() { timeout 25 "$FB" getvar result 2>&1 | sed -n 's/^result: *//p' | head -1; }
+# 注意：不要用 oem stop 收工。它和定时器的非 panic 分支一样会调
+# annibale_var_save_on_return()/annibale_wifi_stop()/annibale_modem_stop()
+# （loader_return.c:952-955），关掉 modem 电源轨后 loader 的 USB 再也起不来。
+# 正确做法是让 payload 带 return_panic=1（loader_return.c:901 起跳过那三个调用）。
+sleep 30
+
+# 阻塞到内核回来；内核回来后 result 变成 returned/hung/...
+RES=""
+for i in $(seq 1 12); do
+	R=$(result_now)
+	if [ -n "$R" ]; then RES="$R"; break; fi
+	sleep 5
+done
+if [ -z "$RES" ]; then
+	echo "  result 仍无应答，试一次 oem stop（此时内核多半已不在，返回 FAIL 无害）"
+	timeout 20 "$FB" oem stop 2>&1 | head -1
+	for i in $(seq 1 12); do
+		R=$(result_now)
+		if [ -n "$R" ]; then RES="$R"; break; fi
+		sleep 5
+	done
+fi
+echo "  result: ${RES:-<无应答>}"
+
+timeout 30 "$FB" oem log >/dev/null 2>&1 || true
+timeout 60 "$FB" get_staged "$OUT/ramdisk-run.log" || true
 [ -f "$OUT/ramdisk-run.log" ] && {
 	echo "--- $OUT/ramdisk-run.log (末 40 行) ---"
 	tail -n 40 "$OUT/ramdisk-run.log"
@@ -94,6 +132,7 @@ done
 			tail -n 60 "$OUT/klog-full.bin"
 		fi
 	else
-		echo "(日志里没有 kernel returned 行，跳过完整日志抓取)"
+		echo "(没有 kernel returned 行：内核没走正常返回。运行期快照在 $OUT/klog-live.bin)"
+		[ -s "$OUT/klog-live.bin" ] && { echo "--- klog-live.bin (末 40 行) ---"; tail -n 40 "$OUT/klog-live.bin"; }
 	fi
 }
