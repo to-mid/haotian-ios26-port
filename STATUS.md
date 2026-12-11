@@ -1,3 +1,18 @@
+# 当前状态：2026-12-11 第26轮
+
+已完成 XNU Synaptics S3910 驱动接入并通过iOS真实触控验收。物理手指操作可翻SpringBoard页面、打开设置并滚动，用户确认“正常了”；截图独立显示桌面和设置/关于本机。
+
+- 验收内核：`39757dfb71f30f94c44218cf8651ccd8b1e6db68`；完整云构建：`48738509476`。
+- 系统盘：只读DSU demand；RAM var临时；Android保留B槽，没有刷写或改槽。
+- 当前是600秒自动返回loader的临时启动，尚未做持久安装和长期稳定性验收。
+- 768报告计数快照：坏包0、22 DOWN/725 MOVE/21 UP；不是最终总数。
+- 资料：[驱动/截图](haotian-port/synaptics/README.md)、[逐轮进展](haotian-port/synaptics/PROGRESS.md)、[操作记录](haotian-port/synaptics/OPERATIONS.md)、[验收摘要及校验](haotian-port/synaptics/evidence/attempt26-acceptance.json)。
+- Wi-Fi、音频、基带、相机未在本轮验收。设置硬件名称/序列号/容量是兼容层值，不能当成真实硬件结果。
+
+---
+
+## 2026-12-09 历史排障记录（以下阻塞状态不代表当前进度）
+
 # 当前状态与卡点（2026-12-09 17:30 更新）
 
 一句话：**launchd 已经能跑完全部 boot task，但 Apple 的信任链挡在两步上——`launchd_cache_loader` 验 plist 签名被判 unsigned，而它的服务缓存又是 launchd 的硬依赖（已用实验证明）。**

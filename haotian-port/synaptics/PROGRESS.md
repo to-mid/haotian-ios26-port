@@ -23,3 +23,9 @@
 第24轮使用上述云构建内核临时启动，launchd、input26 与 SpringBoard 已运行；触控初始化在 GIC 平台检查处拒绝，未改动 GPIO。loader 的 arm-io reg 是减去 0x00400000 后的相对地址，应为 0x15c00000/0x15c80000；原检查误用物理地址。修正为精确匹配相对描述，并同时要求 device_type=haotian。新增测试验证相对值通过、物理值/其他设备/截短描述拒绝；ASan/UBSan 及实际基线 overlay 测试通过。第24轮截图仍有灰色占位图标，尚不声明完整显示或 iOS 触控成功。
 
 修正版 c2014c25b3303fb5bd773975634ff1f503e233d9 的云编译 run48736962731 全部通过。第25轮临时启动通过 DT 检查，但供电事务首个100us等待触发 panic。产物符号及反汇编确认调用链 touch_thread+0xba4 → delay_for_interval → assert_wait_deadline → ml_set_interrupts_enabled，DAIF.I=0x80。原因是复用 EFI helper 的直接 IRQ 屏蔽后调用可调度等待。XNU 回调改为保持调度器中断状态，提交/等待/恢复全程仍持有公共 annibale_rpmh_tcs_lock；现有内核 RPMh 客户端同样持此 mutex 并调用 delay_for_interval。完整 panic 已保存，此轮未到桌面、没有录帧，不宣称触控成功。
+
+## 第26轮：iOS 真实触控通过
+
+提交39757dfb71f30f94c44218cf8651ccd8b1e6db68，云构建48738509476全步骤成功。临时启动仍为B槽、只读DSU demand，元数据指纹aefd51cae6dc43a4；绑定后取样校验通过。IOVDD事务completed=1、retained=0、slot2；S3910身份与配置验证通过，ready后向输入桥投递事件。122秒采样累计768报告、坏包0、22 DOWN/725 MOVE/21 UP、mask1，这是中途计数而非最终总数。134秒截图显示翻页后的完整图标与Dock；240秒截图显示设置/关于本机。请求用户打开设置并滚动后，用户确认“正常了”。据此确认本轮物理触控操作SpringBoard与设置成功。
+
+第61秒仍有占位图标，134秒完整图标已加载；不能把早期截图直接判成永久显示故障。设置显示26.6.2；机型、序列号与容量等为兼容层展示，不是本机硬件测量。本轮保持600秒自动返回的临时诊断启动，未安装持久启动方案；音频、Wi-Fi、相机、基带和长期稳定性未验收。单指UI验收与第23轮loader多点采集分别记录，不混为本轮iOS多点验收。

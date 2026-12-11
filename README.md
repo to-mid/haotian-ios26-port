@@ -5,44 +5,21 @@
 本仓库是**交接仓库**：文档、自研驱动源码、构建与上机工具、各版镜像全在这里，目标是**换个人也能在一天内把链路跑起来**。
 真正的代码树（UEFI、xnu、userland）不在这里，它们分别在虚拟机与 GitHub 上，见 [SETUP.md](SETUP.md)。
 
-> 最后更新：2026-12-09 11:40 ｜ 当前进度与阻塞点见 **[STATUS.md](STATUS.md)**
+> 最后更新：2026-12-11 第26轮实机验收 ｜ 当前进度与阻塞点见 **[STATUS.md](STATUS.md)**
 
 ---
 
-## 一句话现状
+## 当前进度：iOS桌面与物理触控已实机通过
 
-**Apple 的 launchd 已经在 haotian 上成为 pid 1，并跑完了一串 boot task（usermanagerd、finish-restore、sysstatuscheck…）。
-现在卡在苹果二进制的代码签名校验（4 KB 页哈希 vs 内核 16 KB 页）和 preboot 卷查找。**
+第26轮通过 Synaptics S3910 内核驱动，在小米15 Pro上真实点按/滑动操作 SpringBoard 和设置，用户已确认正常。系统盘采用**只读DSU demand按需读取**，RAM var临时；不再全量预加载约11GB系统镜像。当前仍是 `fastboot boot` 临时测试，600秒自动返回loader。
 
-这是一台**没有 Secure Enclave** 的高通手机，整条链路完全靠自建：
+驱动、云构建和截图见 **[Synaptics接入与验收](haotian-port/synaptics/README.md)**；[第21–26轮进展](haotian-port/synaptics/PROGRESS.md)；[已执行的操作与复现边界](haotian-port/synaptics/OPERATIONS.md)。验收内核提交 `39757dfb71f30f94c44218cf8651ccd8b1e6db68`，云构建 `48738509476` 全部成功。
 
-```
-XBL/ABL（原厂）
-  └─ fastboot boot Mu-haotian-xnu2.img
-       ├─ BootShim          112 B，把自己搬到 UEFI FD
-       ├─ UEFI（Mu-Silicium fork：haotianPkg）  屏幕 = FrameBufferSerialPortLib
-       └─ XnuLoader         K90 轻量链，跳过菜单直启载荷；PSCI 复位可重试
-            ├─ oem ramdisk 常驻区 11.29 GiB  → /dev/md0  = system26.apfs（iOS 26 用户态，243,890 文件）
-            ├─ payload ramdisk 4 MiB         → /dev/md1  = root26.apfs（stage0 + 7 个目录，挂 /annibale）
-            └─ XNU 内核 mach.development.bcm2837（xnu-12377.121.6，CI 云编译）
-                 └─ BSD root: md0 → APFS → 我们的 init → **Apple launchd（pid 1）** → boot tasks
-```
+已验证：只读DSU启动iOS用户态、GPU桌面绘制、S3910供电/报告、DOWN/MOVE/UP输入桥、物理触控翻页与设置界面。Wi-Fi/音频/相机/基带及长期稳定性未在本轮验收。设置里的机型/序列号/容量是兼容层值，不能当作真实小米硬件测量。
 
-## 已打通 ／ 卡住
+下面保留12月9日的历史接手资料与内存启动路线，当前复现应先读上述新操作记录。历史代码签名/preboot阻塞已不再阻挡本轮进入桌面。
 
-| 环节 | 状态 | 证据 |
-|---|---|---|
-| loader → UEFI → XnuLoader | ✅ | loader 日志 `CurrentEL=1`、`display 1440x3200 at fc800000` |
-| 内核引导、多核、GIC、面板 | ✅ | `8 of 8 processors are running`、`MiniIOMobileFramebuffer: display 1125x2436`、背光 400 nits |
-| 11 GB 常驻镜像 + APFS 挂根 | ✅ | `Added memory device md0`、`BSD root: md0`、`published volume disk1s1 (System)` |
-| 用户态 → launchd 当 pid 1 | ✅ | launchd 完成 usermanagerd / finish-restore / sysstatuscheck 等 boot task |
-| **Apple 二进制 exec 后存活** | ❌ **卡点 A** | 重签名后能 exec 并跑完点火序列，但约 1.5 s 后被杀：`Failed to verify codedirectory [-67062]` |
-| **launchd 找 preboot 卷** | ❌ **卡点 B** | `failed to lookup preboot: 25` → `ignite() returned 25` |
-| 触控 / 音频 / Wi-Fi / 相机 | ⬜ 未开始 | 第二阶段；触控是 Synaptics TCM-SPI，与 K90 的 goodix 不同 |
-
-两条卡点的完整证据链、已排除的假设、下一步候选方案，全在 **[STATUS.md](STATUS.md)**。
-
-## 接手第一天
+## 历史接手步骤（2026-12-09）
 
 1. **读三份文档**：本文件 → [STATUS.md](STATUS.md)（进度与卡点）→ [SETUP.md](SETUP.md)（环境与命令）。
 2. **别急着刷机**：先看 `logs/` 里 12-07 ~ 12-09 的排障日志，那里记着**已经证伪的结论**，重走一遍至少浪费两天。
