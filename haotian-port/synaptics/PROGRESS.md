@@ -1,0 +1,19 @@
+# 2026-12-11 haotian 触控接入记录
+
+已在第16轮实机显示 SpringBoard。系统盘由只读 DSU demand 按需提供，临时 RAM var；不再全量预加载约11GB系统镜像。本批目标是物理触控可操作桌面，不将桌面显示等同于全部硬件适配完成。
+
+第21轮在独立 loader 中打通 S3910 的 IDENTIFY/APP_INFO：S3910VA0A0-15.20、Packrat4432581、ConfigO2CT0034、1439×3199、最多10对象。GPIO32–35原有 eGPIO CFG bit11，须设置APPS bit12；保留高位后读回正确。供电采用AVDD114开关、ldob12固定1800mV/mode7/enable1、RESET161；不把RPMh全零读回当成电压测量或原投票。
+
+第22轮成功关闭c0、读取128字节报告配置并开启11标准报告，收到128包、零坏包。前8帧真实手指坐标从(398,1951)连续移动至(411,1843)。受128包上限影响采集约1.35秒结束，未持续20秒。
+
+第23轮扩展到1024包，优先保存接触状态变化及部分移动帧。1024包全部为标准触控，坏包0；统计26次DOWN、1850次MOVE、24次UP，最大报告3个接触点，末态mask3（2点），26−24=2。保存32个完整样本并用独立Python解码核对全部接触mask、按下/移动坐标、抬起类型与事件覆盖；部分移动帧未保存，所以不能从稀疏日志独立重建每个UP前的最后坐标。3接触点仅表示控制器观测。
+
+各轮退出均保存日志，再将RESET/AVDD拉低、恢复SPI/IRQ；未知的原IOVDD请求没有伪恢复，之后重启。FASTBOOT重启后主机反复枚举成问号序列号，需要手动回安卓后再从ADB进入新的FASTBOOT；没有刷分区、改槽或写触控固件。Android保留B槽。
+
+内核代码使用独立 `haotiantouch=1`，默认关闭；拒绝同时启用旧Goodix `touchscreen`。通过GIC寄存器描述和冷GPIO基线检查后，在公共RPMh锁下调用与loader一致的有界固定投票，再用已实测的SPI continued-read协议读取S3910。严格匹配报告配置并先校验整帧，才向现有 `/dev/annibale-touch` 输入桥投递事件。每根手指的UP使用最后坐标；重复损坏或控制器复位则停止并释放接触点。
+
+验证层次：供电、SPI和报告在loader中已实机验证；解码/事件模块完成ASan/UBSan主机测试及AArch64 freestanding编译；接入脚本在基线输入源码的隔离副本验证注册和拒绝重复应用。本次提交还须经过macOS云编译、临时启动和SpringBoard实际点按/滑动，未通过前不得宣称iOS触控已成功。
+
+云编译沿用仓库 `kernel.yml`，基线固定 `3a77e8eb653c7dbd963e6906dda98da72abe9629`。overlay在 `xnu26/apply.sh` 后、exporthdrs前应用。首次触控测试跳过可选Wi-Fi对象，不开启其他设备专属驱动。启动沿用已成功的DSU demand loader及显示配置，只替换内核并增加 `haotiantouch=1`；临时启动后以日志和真实桌面操作共同验收。
+
+证据保存在本目录 `evidence/`。不提交SDK、系统根盘、触控固件、Android个人数据、SSH/GitHub凭据或大体积构建中间产物。

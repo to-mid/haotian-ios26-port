@@ -1,19 +1,3 @@
-# xnu-12377 内核云编译（haotian 第一阶段：原样构建 k90-port）
-#
-# 放置位置：你的 GitHub 仓库根目录 .github/workflows/kernel.yml（公开仓库用 macOS runner 免费）。
-#
-# 为什么必须 macOS：xnu-12377.121.6 的用户态/内核构建要 Apple clang + iPhoneOS SDK
-# （xnu26/deps-macos.sh 把 SDK 放到 xnu-deps/26/sdk/iPhoneOS.sdk）。容器线只能编 xnu-8796（iOS 16.5），
-# 与 26 根盘 ABI 不匹配，不能降级用。
-#
-# 第一阶段不改内核源码：haotian 与 annibale 同为 SM8750，CPU/GIC/显示（走 UEFI framebuffer）/
-# UFS 路径通用，K90 的内核原样即可验证「内核能起 + verbose 日志上屏 + 按时返回 loader」。
-# 差异驱动（触控：K90 goodix vs haotian Synaptics TCM-SPI；音频；Wi-Fi 固件）留到第二阶段，
-# 届时把改动放进本仓库的 haotian-port 分支，ref 换成它即可。
-#
-# 磁盘是主要风险：macOS runner 可用空间约 14 GB，而 xnu-src（含 BUILD/obj）+ xnu-deps（含 SDK）
-# 合计可超过 20 GB。步骤一先删旧 Xcode / 模拟器 runtime / DerivedData；仍不够时把 runner 换成
-# self-hosted，或在本地 Mac 上跑同一套命令。
 name: kernel-xnu12377
 
 on:
@@ -21,14 +5,10 @@ on:
     inputs:
       ref:
         description: "hackios-xnu-kernel 的分支（第一阶段 k90-port）"
-        default: k90-port
+        default: 3a77e8eb653c7dbd963e6906dda98da72abe9629
       wifi:
         description: "是否构建 ath12k Wi-Fi 驱动对象（yes/no；no 时 NO_WIFI=1，构建更快）"
-        default: "yes"
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/kernel.yml"
+        default: "no"
 
 env:
   KERNEL_REPO: https://github.com/iola1999/hackios-xnu-kernel
@@ -40,6 +20,8 @@ jobs:
   kernel:
     runs-on: macos-26          # Xcode 26.4/26.5 + iOS 26.5 SDK；若该标签不可用改 macos-15
     timeout-minutes: 120
+    env:
+      NO_WIFI: "1"
     steps:
       - uses: actions/checkout@v4
 
@@ -72,7 +54,10 @@ jobs:
       - name: 取内核仓库
         run: |
           set -eux
-          git clone --depth 1 -b "${{ github.event.inputs.ref || 'k90-port' }}" "$KERNEL_REPO" work/kernel
+          git init work/kernel
+          git -C work/kernel remote add origin "$KERNEL_REPO"
+          git -C work/kernel fetch --depth 1 origin "${{ github.event.inputs.ref || '3a77e8eb653c7dbd963e6906dda98da72abe9629' }}"
+          git -C work/kernel checkout --detach FETCH_HEAD
           cd work/kernel
           git rev-parse HEAD | tee /tmp/kernel-sha.txt
 
@@ -89,6 +74,9 @@ jobs:
           cd work/kernel
           bash xnu26/apply.sh
           git -C xnu-src/$XNU_TAG log --oneline -1 || true
+
+      - name: 应用 haotian Synaptics 触控
+        run: python3 haotian-port/synaptics/apply_kernel.py work/kernel
 
       - name: deps stage1（依赖源码 + iPhoneOS SDK）
         run: |
@@ -111,7 +99,7 @@ jobs:
 
       - name: 构建内核
         env:
-          NO_WIFI: ${{ github.event.inputs.wifi == 'no' && '1' || '' }}
+          NO_WIFI: ${{ github.event.inputs.wifi != 'yes' && '1' || '' }}
         run: |
           set -eux
           cd work/kernel
@@ -124,7 +112,7 @@ jobs:
       - name: 上传内核
         uses: actions/upload-artifact@v4
         with:
-          name: kernel-xnu12377-${{ github.event.inputs.ref || 'k90-port' }}
+          name: kernel-xnu12377-${{ github.event.inputs.ref || '3a77e8eb653c7dbd963e6906dda98da72abe9629' }}
           path: |
             work/kernel/xnu-src/xnu-12377.121.6/BUILD/obj/DEVELOPMENT_ARM64_BCM2837/mach.development.bcm2837
             work/kernel/kernel.sha256
