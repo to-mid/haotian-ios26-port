@@ -16,6 +16,7 @@
 #include "syna_gpio.h"
 #include "syna_touch_decode.h"
 #include "syna_tcm_probe.h"
+#include "syna_platform.h"
 extern vm_offset_t ml_io_map(vm_offset_t,vm_size_t);
 extern vm_offset_t ml_io_map_wcomb(vm_offset_t,vm_size_t);
 extern kern_return_t thread_terminate(thread_t);
@@ -191,12 +192,14 @@ done:
 }
 void haotian_synaptics_init(void)
 {
-    uint32_t enabled=0,legacy=0;thread_t thread;DTEntry entry;const void *property;unsigned size;
+    uint32_t enabled=0,legacy=0;thread_t thread;DTEntry entry;const void *property,*type;unsigned size,type_size;
     if (!PE_parse_boot_argn("haotiantouch",&enabled,sizeof(enabled)) || enabled!=1) return;
     if (PE_parse_boot_argn("touchscreen",&legacy,sizeof(legacy)) && legacy) {say("Goodix requested too; refusing concurrent drivers\n");return;}
     if (SecureDTLookupEntry(NULL,"/arm-io/gic",&entry)!=kSuccess ||
         SecureDTGetProperty(entry,"reg",&property,&size)!=kSuccess || size!=4*sizeof(uint64_t)) return;
     const uint64_t *reg=property;
-    if (reg[0]!=0x16000000 || reg[2]!=0x16080000) {say("haotian GIC guard failed; untouched\n");return;}
+    if (SecureDTLookupEntry(NULL,"/arm-io",&entry)!=kSuccess ||
+        SecureDTGetProperty(entry,"device_type",&type,&type_size)!=kSuccess ||
+        !syna_platform_supported(type,type_size,reg,size)) {say("haotian loader DT guard failed; untouched\n");return;}
     if (kernel_thread_start(touch_thread,NULL,&thread)==KERN_SUCCESS) thread_deallocate(thread);
 }

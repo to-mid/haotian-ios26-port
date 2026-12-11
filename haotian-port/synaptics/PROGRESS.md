@@ -17,3 +17,7 @@
 云编译沿用仓库 `kernel.yml`，基线固定 `3a77e8eb653c7dbd963e6906dda98da72abe9629`。overlay在 `xnu26/apply.sh` 后、exporthdrs前应用。首次触控测试跳过可选Wi-Fi对象，不开启其他设备专属驱动。启动沿用已成功的DSU demand loader及显示配置，只替换内核并增加 `haotiantouch=1`；临时启动后以日志和真实桌面操作共同验收。
 
 证据保存在本目录 `evidence/`。不提交SDK、系统根盘、触控固件、Android个人数据、SSH/GitHub凭据或大体积构建中间产物。
+
+云编译记录：提交9f4cc80085ff5103476d2ab34aa34baadd666483，GitHub Actions run48734798769全部步骤成功，包括实际XNU编译与产物上传；下一步为第24轮临时启动和真实桌面触控验收。
+
+第24轮使用上述云构建内核临时启动，launchd、input26 与 SpringBoard 已运行；触控初始化在 GIC 平台检查处拒绝，未改动 GPIO。loader 的 arm-io reg 是减去 0x00400000 后的相对地址，应为 0x15c00000/0x15c80000；原检查误用物理地址。修正为精确匹配相对描述，并同时要求 device_type=haotian。新增测试验证相对值通过、物理值/其他设备/截短描述拒绝；ASan/UBSan 及实际基线 overlay 测试通过。第24轮截图仍有灰色占位图标，尚不声明完整显示或 iOS 触控成功。

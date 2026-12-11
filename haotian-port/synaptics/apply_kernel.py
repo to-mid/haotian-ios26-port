@@ -9,7 +9,7 @@ source=root/'xnu-src/xnu-12377.121.6'
 assert source.is_dir(),'run xnu26/apply.sh first'
 for tree in (root/'xnu/files',source):
     dest=tree/'bsd/dev/annibale';assert dest.is_dir()
-    for name in ('haotian_synaptics.c','syna_gpio.h','syna_power.h','syna_touch_decode.h','syna_tcm_probe.h'):
+    for name in ('haotian_synaptics.c','syna_gpio.h','syna_power.h','syna_touch_decode.h','syna_tcm_probe.h','syna_platform.h'):
         shutil.copy2(overlay/name,dest/name)
     p=dest/'annibale_input.c';s=p.read_text()
     assert 'haotian_synaptics_init' not in s,'overlay already applied'
