@@ -47,11 +47,14 @@ static void gpio_set(unsigned pin,unsigned high) { gpio_write(pin,4,high?2:0); }
  */
 static uint32_t sy_mm_read(uint64_t addr) { return read32(rsc+(vm_offset_t)(addr-0x16520000ULL)); }
 static void sy_mm_write(uint64_t addr,uint32_t v) { write32(rsc+(vm_offset_t)(addr-0x16520000ULL),v); }
-static uint64_t sy_irq_mask(void)
-{
-    uint64_t mask;__asm__ volatile("mrs %0,daif\nmsr daifset,#2\nisb":"=r"(mask)::"memory");return mask;
-}
-static void sy_irq_restore(uint64_t mask) { __asm__ volatile("msr daif,%0\nisb"::"r"(mask):"memory"); }
+/* XNU serializes every RSC client with annibale_rpmh_tcs_lock(). Unlike EFI,
+ * this thread must retain scheduler-managed interrupt state: the bounded
+ * 100us poll uses delay_for_interval(), which may assert_wait_deadline().
+ * Raw DAIF masking here panicked in round25 before the first completion.
+ * The shared mutex remains held across submission, polling and restoration.
+ */
+static uint64_t sy_irq_mask(void) { return 0; }
+static void sy_irq_restore(uint64_t token) { (void)token; }
 static void sy_wait_us(unsigned us) { pause_us(us); }
 #include "syna_power.h"
 static int power_on(void)

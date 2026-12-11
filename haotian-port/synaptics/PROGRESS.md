@@ -21,3 +21,5 @@
 云编译记录：提交9f4cc80085ff5103476d2ab34aa34baadd666483，GitHub Actions run48734798769全部步骤成功，包括实际XNU编译与产物上传；下一步为第24轮临时启动和真实桌面触控验收。
 
 第24轮使用上述云构建内核临时启动，launchd、input26 与 SpringBoard 已运行；触控初始化在 GIC 平台检查处拒绝，未改动 GPIO。loader 的 arm-io reg 是减去 0x00400000 后的相对地址，应为 0x15c00000/0x15c80000；原检查误用物理地址。修正为精确匹配相对描述，并同时要求 device_type=haotian。新增测试验证相对值通过、物理值/其他设备/截短描述拒绝；ASan/UBSan 及实际基线 overlay 测试通过。第24轮截图仍有灰色占位图标，尚不声明完整显示或 iOS 触控成功。
+
+修正版 c2014c25b3303fb5bd773975634ff1f503e233d9 的云编译 run48736962731 全部通过。第25轮临时启动通过 DT 检查，但供电事务首个100us等待触发 panic。产物符号及反汇编确认调用链 touch_thread+0xba4 → delay_for_interval → assert_wait_deadline → ml_set_interrupts_enabled，DAIF.I=0x80。原因是复用 EFI helper 的直接 IRQ 屏蔽后调用可调度等待。XNU 回调改为保持调度器中断状态，提交/等待/恢复全程仍持有公共 annibale_rpmh_tcs_lock；现有内核 RPMh 客户端同样持此 mutex 并调用 delay_for_interval。完整 panic 已保存，此轮未到桌面、没有录帧，不宣称触控成功。
