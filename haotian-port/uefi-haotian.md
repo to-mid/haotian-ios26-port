@@ -130,7 +130,7 @@ mkdir -p Build          # 关键：让 prepare_uefi_environment 跳过 --setup/-
 
 ## 五、第一次上机（2026-12-07 20:02）—— 黑屏
 
-设备通过 USB 直连（无线调试 `192.168.103.210` 已不可达，本机在 `192.168.20.20`，跨网段）。
+设备通过 USB 直连（无线调试 `192.168.X.210` 已不可达，本机在 `192.168.X.20`，跨网段）。
 
 ```
 $ fastboot getvar product       → haotian
@@ -487,10 +487,10 @@ ring 头部加了 `Magic` 作为**发布屏障**——库先写完 `Size`/`Head`
 
 ## 八、网络（2026-12-07 更新）
 
-代理 `http://192.168.100.107:1082` 可用，`curl -x` 走它访问 `api.github.com` / `raw.githubusercontent.com` 均返回 200；直连此刻也恢复 200。之前「只有 api.github.com 和 codeload 可达」的约束已解除，后续拉仓库/子模块可以直接用这个代理，例如：
+代理 `http://192.168.X.107:1082` 可用，`curl -x` 走它访问 `api.github.com` / `raw.githubusercontent.com` 均返回 200；直连此刻也恢复 200。之前「只有 api.github.com 和 codeload 可达」的约束已解除，后续拉仓库/子模块可以直接用这个代理，例如：
 
 ```bash
-curl -x http://192.168.100.107:1082 https://api.github.com/repos/iola1999/hackios-mu-silicium/git/trees/k90-port?recursive=1
+curl -x http://192.168.X.107:1082 https://api.github.com/repos/iola1999/hackios-mu-silicium/git/trees/k90-port?recursive=1
 ```
 
 ## 九、怎么启动（RAM 启动，不写分区）

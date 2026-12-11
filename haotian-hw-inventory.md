@@ -1,6 +1,6 @@
 # haotian 板级硬件清单（实机读取，2026-12-07）
 
-> 来源：`adb -s 192.168.103.210` + `su`（KernelSU，`u:r:ksu:s0`）
+> 来源：`adb -s 192.168.X.210` + `su`（KernelSU，`u:r:ksu:s0`）
 > 用途：作为 `annibale-hw-map.md` 的对位文档，移植时逐项替换/核对。
 
 ---
@@ -13,7 +13,7 @@
 | compatible | `qcom,sun-mtp` / `qcom,sun` / `qcom,sunp-mtp` / `qcom,sunp` / `qcom,mtp` |
 | SoC | SM8750，`machine=SUN`，`soc_id=618`，`revision=2.0`，`sku=SUN-2-AB`，`chip_family=0x96` |
 | hw_platform | MTP，`hwid.hwid_value=589824`，`hwid.project=1`（`build_adc=39334`，`project_adc=13078`） |
-| 序列号 | `a871bbf` |
+| 序列号 | `（已隐去）` |
 | 系统 | HyperOS 4.0（V816）/ Android 17 / SDK 37 / `OS4.0.4.0.XOBCNXM` |
 
 **引导状态（重要）**
@@ -46,7 +46,7 @@
 |---|---|
 | 分辨率 / 密度 | 1440×3200 / 600 dpi |
 | DSI 模式 | command mode + DSC：`msm_drm.dsi_display0=qcom,mdss_dsi_o2_42_02_0a_dsc_cmd` |
-| 面板标识 | `panel_cell_id=AV1548E04JAC5`，`panel_build_id=Pc6`，`oled_wp=0258030003030105` |
+| 面板标识 | `panel_cell_id=（已隐去）`，`panel_build_id=Pc6`，`oled_wp=（已隐去）` |
 | 背光节点 | `/sys/class/backlight/panel0-backlight`（`max_brightness` 受 SELinux 保护，root 可读） |
 | DRM | `card0-DSI-1`、`sde-crtc-0..7`（8 个 LM）、`card0-DP-1` |
 

@@ -13,7 +13,7 @@ export MSYS_NO_PATHCONV=1        # 用 vmssh.py 传远端路径时必加，否�
 ADB="C:/Users/28130/Downloads/OPPOFirmwareTool-Windows-x64/tools/adb.exe"
 FB="C:/Users/28130/Downloads/Xiaomi-QC解锁BL工具v2.5Plus/tools/fastboot.exe"
 
-"$ADB" devices                    # 手机正常启动时是 192.168.103.210:5555（无线 adb，地址会变）
+"$ADB" devices                    # 手机正常启动时是 192.168.X.210:5555（无线 adb，地址会变）
 "$FB" devices -l                  # loader 阶段显示 xnuloader fastboot
 ```
 
@@ -22,7 +22,7 @@ FB="C:/Users/28130/Downloads/Xiaomi-QC解锁BL工具v2.5Plus/tools/fastboot.exe"
 
 ## 2. 虚拟机（构建用）
 
-VMware `Ubuntu 64 位`，**192.168.20.62**，Ubuntu 26.04，12 vCPU / 9 GB，桥接到 `192.168.20.0/24`（主机 `192.168.20.20`）。
+VMware `Ubuntu 64 位`，**192.168.X.62**，Ubuntu 26.04，12 vCPU / 9 GB，桥接到 `192.168.X.0/24`（主机 `192.168.X.20`）。
 账号见 `logs/`，密码**不入库**（交接时单独给，`tools/vmssh.py` 从 `VM_PASS` 环境变量读，不设会直接报错退出）。
 
 ```bash
@@ -103,7 +103,7 @@ tools/ramdisk-run.sh
 - 账号 `to-mid`，云编译仓库 `https://github.com/to-mid/haotian-kernel-ci`（public，macOS runner 免费；私有按 10× 计费）。
 - **这台机器到 `github.com` 的带 body POST / 长轮询不通**（`git push`、device flow 都断），但 **`api.github.com` 稳定 200** → 上传文件、触发 workflow 一律用 contents/dispatches/runs API，不要依赖 `git push` 与 `gh auth login`。
 - `gh` 是免安装版：`C:/Users/28130/tools/gh/bin/gh.exe`；用 `GH_TOKEN` 环境变量传 PAT（`gh auth login` 强制要 `read:org`，普通 PAT 会报 missing scope）。
-- 代理：`192.168.100.107:1082` 可 curl 下载；`127.0.0.1:59092` 会 502。
+- 代理：`192.168.X.107:1082` 可 curl 下载；`127.0.0.1:59092` 会 502。
 - PAT 需要 `repo` + `workflow`。用完立刻去 https://github.com/settings/tokens 吊销。
 
 ## 6. 校验与自检

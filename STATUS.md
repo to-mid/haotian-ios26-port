@@ -133,7 +133,7 @@ launchd 拼出的 `/private/preboot/616E6E6962616C65…`（= ASCII "annibale"）
 ## 7. 交接时必须一起给的东西
 
 - `D:\haotian-uefi\` 整个目录（镜像、内核、11 GB 分块、klog 样本）
-- VM `192.168.20.62` 的 `~/kxnu`、`~/udada`、`~/userland`（含 `ios26/rootfs` 与 `system.manifest`）
+- VM `192.168.X.62` 的 `~/kxnu`、`~/udada`、`~/userland`（含 `ios26/rootfs` 与 `system.manifest`）
 - GitHub `to-mid/haotian-kernel-ci` 的仓库权限；内核源码在 `iola1999/hackios-xnu-kernel`（分支 `k90-port`）
 - 这台手机的**解锁状态不能丢**（`flash.locked=0`，刷回官方会锁）
 

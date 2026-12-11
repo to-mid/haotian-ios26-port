@@ -16,7 +16,7 @@ import time
 
 import paramiko
 
-HOST = os.environ.get("VM_HOST", "192.168.20.62")
+HOST = os.environ.get("VM_HOST", "192.168.X.62")
 USER = os.environ.get("VM_USER", "tomid")
 PASS = os.environ.get("VM_PASS", "")
 if not PASS:

@@ -90,7 +90,7 @@ XBL/ABL（原厂）
 | `Mu-haotian-*.img`（xnu2、debug7~11）、`mach.development.bcm2837` | `D:\haotian-uefi\` | 能从仓库脚本重建，但要 1~2 小时；xnu2 与内核建议另存一份 |
 | 11 GB 常驻镜像 `system26.apfs` + 4 MB `root26.apfs` + `run-payload.bin` | `D:\haotian-uefi\`（分块在 `chunks/`） | **要重走 IPSW 下载（11.5 GB）+ 提取 + 合成，约半天** |
 | iOS 26 提取后的 `ios26/` 目录（15 GB + 6 GB） | VM `~/ipsw/ios26/` | 同上；原始 `os.dmg`/`systemos.dmg` **已删**，必须重新下载 IPSW |
-| UEFI 树 `~/udada`（uefi-dada + Mu-Silicium 子模块） | VM `192.168.20.62` | 可从 `tools/fork-haotian.py` 重建，需联网抓子模块（VM 连不上 github.com，用 API 绕） |
+| UEFI 树 `~/udada`（uefi-dada + Mu-Silicium 子模块） | VM `192.168.X.62` | 可从 `tools/fork-haotian.py` 重建，需联网抓子模块（VM 连不上 github.com，用 API 绕） |
 | xnu 树 `~/kxnu`（overlay，只含改过的文件） | VM `~/kxnu` | overlay 里的 `kern_minimac.c`、`miniamfi*` 是**唯一副本**，务必定期打包 |
 | GitHub 仓库 `to-mid/haotian-kernel-ci` | GitHub（public） | 云编译 workflow 与产物 artifact 都在这里 |
 
