@@ -96,6 +96,9 @@ jobs:
       - name: Guard legacy audio route and add CS35L43 identity groundwork
         run: python3 haotian-port/audio/apply_kernel.py work/kernel
 
+      - name: Apply opt-in target-panel MAFR exit and TE evidence
+        run: python3 haotian-port/display-mafr/apply_kernel.py work/kernel
+
       - name: deps stage1（依赖源码 + iPhoneOS SDK）
         run: |
           set -eux
