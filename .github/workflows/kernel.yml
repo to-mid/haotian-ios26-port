@@ -99,6 +99,9 @@ jobs:
       - name: Apply opt-in target-panel MAFR exit and TE evidence
         run: python3 haotian-port/display-mafr/apply_kernel.py work/kernel
 
+      - name: Collect bounded read-only TE and DSI transfer correlation
+        run: python3 haotian-port/display-transfer/apply_kernel.py work/kernel
+
       - name: deps stage1（依赖源码 + iPhoneOS SDK）
         run: |
           set -eux
