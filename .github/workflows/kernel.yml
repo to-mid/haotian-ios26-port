@@ -87,6 +87,9 @@ jobs:
       - name: 应用 haotian 音量加 GPIO6 上拉
         run: python3 haotian-port/buttons-pullup/apply_kernel.py work/kernel
 
+      - name: 记录 haotian 按键轮询与输入队列
+        run: python3 haotian-port/buttons-path-trace/apply_kernel.py work/kernel
+
       - name: deps stage1（依赖源码 + iPhoneOS SDK）
         run: |
           set -eux
