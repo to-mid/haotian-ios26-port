@@ -9,6 +9,20 @@
 
 static TUNABLE(uint32_t, gPanelMode, "fb_mode", 0);
 
+/* Read-only timing evidence; never infer refresh from fb_hz alone. */
+static void
+haotian_panel_timing_snapshot(const char *phase)
+{
+    static const uint32_t offsets[] = {
+        0x000, 0x004, 0x008, 0x00c, 0x060, 0x084, 0x0ac,
+        0x26c, 0x280, 0x284, 0x288, 0x28c, 0x294, 0x298, 0x2b4
+    };
+    for (unsigned i = 0; i < sizeof(offsets) / sizeof(offsets[0]); i++) {
+        IOLog("MiniIOMobileFramebuffer: haotian timing %s INTF1[%03x]=%08x\n",
+            phase, offsets[i], flip_rd(FLIP_INTF(1) + offsets[i]));
+    }
+}
+
 static bool
 haotian_panel_mode_120(void)
 {
@@ -29,6 +43,7 @@ haotian_panel_mode_120(void)
 	if (gPanelMode != 120) {
 		return true;
 	}
+	haotian_panel_timing_snapshot("before DCS");
 	for (unsigned i = 0; i < sizeof(packets) / sizeof(packets[0]); i++) {
 		struct dcs_regs b, a;
 		dcs_snap(&b);
@@ -51,6 +66,11 @@ haotian_panel_mode_120(void)
 	absolutetime_to_nanoseconds(mach_absolute_time() - began, &elapsed_ns);
 	IOLog("MiniIOMobileFramebuffer: panel mode 120: DCS 6d00 sequence sent; INTF1 frames +%u in %llu us\n",
 		frames, elapsed_ns / NSEC_PER_USEC);
+	haotian_panel_timing_snapshot("after DCS");
+	if (elapsed_ns != 0) {
+		IOLog("MiniIOMobileFramebuffer: haotian measured INTF1 rate %llu millihertz (target 120000)\n",
+		    (uint64_t)frames * 1000000000000ULL / elapsed_ns);
+	}
 	if (frames == 0) {
 		IOLog("MiniIOMobileFramebuffer: panel mode 120: INTF1 frames stopped\n");
 		return false;
