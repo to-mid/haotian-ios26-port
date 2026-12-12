@@ -84,6 +84,9 @@ jobs:
       - name: 隔离 haotian 电量采样与 K90 充电策略
         run: python3 haotian-port/driver-bringup/apply_kernel.py work/kernel
 
+      - name: 应用 haotian 音量加 GPIO6 上拉
+        run: python3 haotian-port/buttons-pullup/apply_kernel.py work/kernel
+
       - name: deps stage1（依赖源码 + iPhoneOS SDK）
         run: |
           set -eux
