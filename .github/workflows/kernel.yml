@@ -102,6 +102,9 @@ jobs:
       - name: Collect bounded read-only TE and DSI transfer correlation
         run: python3 haotian-port/display-transfer/apply_kernel.py work/kernel
 
+      - name: Collect bracketed TE and raw autorefresh rearm evidence
+        run: python3 haotian-port/display-rearm/apply_kernel.py work/kernel
+
       - name: deps stage1（依赖源码 + iPhoneOS SDK）
         run: |
           set -eux
