@@ -2,9 +2,9 @@
  * Xiaomi 15 Pro (haotian) panel mode switch.
  *
  * Android's qcom,mdss_dsi_o2_42_02_0a_dsc_cmd DTB uses the following DCS
- * sequence for wqhd_normal_120hz_index_01.  The loader leaves this panel in
- * the 60 Hz index on the iOS path, so fb_hz alone only changes software
- * pacing.  Keep this path opt-in: fb_mode=120 is required.
+ * sequence for wqhd_normal_120hz_index_01. Software pacing does not prove
+ * the panel mode. Keep this path opt-in: fb_mode=120 is required, and log
+ * the hardware frame count after sending the sequence.
  */
 
 static TUNABLE(uint32_t, gPanelMode, "fb_mode", 0);
@@ -12,21 +12,31 @@ static TUNABLE(uint32_t, gPanelMode, "fb_mode", 0);
 static bool
 haotian_panel_mode_120(void)
 {
-	/* Each entry is one embedded DSI FIFO packet: {header, payload+padding}. */
-	static const uint32_t packets[][2] = {
-		{ 0xc0150002u, 0xffff006du }, /* 15 00 00 00 00 00 02 6d 00 */
-		{ 0xc0150002u, 0xffff146fu }, /* 15 00 00 40 00 00 02 6f 14 */
-		{ 0xc0150002u, 0xffff6635u }, /* 15 00 00 40 00 00 02 35 66 */
-		{ 0xc0150002u, 0xffff046fu }, /* 15 00 00 40 00 00 02 6f 04 */
-		{ 0xc0150002u, 0xffff0035u }, /* 15 00 00 00 00 00 02 35 00 */
+	/* Short packet: LAST | type << 16 | data1 << 8 | data0.
+	 * Same embedding as dcs_read's 0x80370002; no LONG bit or payload word.
+	 * dcs_send pads the FIFO to a word pair; DMA length remains 4 bytes.
+	 */
+	static const uint32_t packets[] = {
+		0x8015006du, /* DCS 6d 00 */
+		0x8015146fu, /* DCS 6f 14 */
+		0x80156635u, /* DCS 35 66 */
+		0x8015046fu, /* DCS 6f 04 */
+		0x80150035u, /* DCS 35 00 */
 	};
-	uint32_t before = dcs_frames();
+	uint32_t before, frames;
+	uint64_t began, elapsed_ns;
 
 	if (gPanelMode != 120) {
 		return true;
 	}
 	for (unsigned i = 0; i < sizeof(packets) / sizeof(packets[0]); i++) {
-		const char *why = dcs_send(packets[i], 2, 8);
+		struct dcs_regs b, a;
+		dcs_snap(&b);
+		const char *why = dcs_send(&packets[i], 1, 4);
+		dcs_snap(&a);
+		if (why == NULL) {
+			why = dcs_problem(&b, &a);
+		}
 		if (why != NULL) {
 			IOLog("MiniIOMobileFramebuffer: panel mode 120: packet %u failed: %s\n", i, why);
 			return false;
@@ -34,8 +44,16 @@ haotian_panel_mode_120(void)
 		IODelay(100);
 	}
 	IOSleep(20);
-	uint32_t after = dcs_frames();
-	IOLog("MiniIOMobileFramebuffer: panel mode 120: DCS 6d00 sequence sent; INTF1 frames %u -> %u\n",
-		before, after);
+	before = dcs_frames();
+	began = mach_absolute_time();
+	IOSleep(100);
+	frames = dcs_frames() - before;
+	absolutetime_to_nanoseconds(mach_absolute_time() - began, &elapsed_ns);
+	IOLog("MiniIOMobileFramebuffer: panel mode 120: DCS 6d00 sequence sent; INTF1 frames +%u in %llu us\n",
+		frames, elapsed_ns / NSEC_PER_USEC);
+	if (frames == 0) {
+		IOLog("MiniIOMobileFramebuffer: panel mode 120: INTF1 frames stopped\n");
+		return false;
+	}
 	return true;
 }
