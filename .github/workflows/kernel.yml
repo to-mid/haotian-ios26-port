@@ -78,6 +78,9 @@ jobs:
       - name: 应用 haotian Synaptics 触控
         run: python3 haotian-port/synaptics/apply_kernel.py work/kernel
 
+      - name: 应用 haotian 面板 120 Hz DDIC 模式
+        run: python3 haotian-port/display/apply_kernel.py work/kernel
+
       - name: deps stage1（依赖源码 + iPhoneOS SDK）
         run: |
           set -eux
