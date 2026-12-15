@@ -133,8 +133,10 @@ jobs:
       - name: Apply manual-trigger production presentation
         run: python3 haotian-port/display-host-manual/apply_kernel.py work/kernel
 
-      - name: Validate SSC samples and guard WCN7850 endpoint setup
-        run: python3 haotian-port/sensor-wifi/apply_kernel.py work/kernel
+      - name: Validate SSC samples and guard WCN7850/PEACH endpoint setup
+        run: |
+          python3 haotian-port/sensor-wifi/test_apply_kernel.py
+          python3 haotian-port/sensor-wifi/apply_kernel.py work/kernel
 
       - name: deps stage1（依赖源码 + iPhoneOS SDK）
         run: |
