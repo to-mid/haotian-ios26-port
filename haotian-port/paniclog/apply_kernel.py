@@ -95,8 +95,8 @@ ufs_request_polled_write(uint32_t part, uint64_t offset, const uint8_t *src, uin
 \t\t\tufs_darwin_nvram_part = (int)i;
 \t\t}
 '''
-    new = old + '''\t\t/* Without darwin_nvram the panic log goes to the Android oops partition instead. */
-\t\tif (strcmp((const char *)ufs_page->part[i].name, "oops") == 0 && ufs_part_bytes(i) >= 4096u) {
+    new = old + '''\t\t/* Without darwin_nvram the panic log goes to the rawdump partition instead. */
+\t\tif (strcmp((const char *)ufs_page->part[i].name, "rawdump") == 0 && ufs_part_bytes(i) >= 4096u) {
 \t\t\tufs_panic_part = (int)i;
 \t\t}
 '''
