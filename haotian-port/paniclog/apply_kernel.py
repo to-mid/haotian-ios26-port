@@ -1,13 +1,14 @@
-"""Persist this kernel's panic log into the Android `oops` partition when darwin_nvram is absent.
+"""Persist this kernel's panic log into the `rawdump` partition when darwin_nvram is absent.
 
 The port has no darwin_nvram partition, so a panic's text (written by loader_return.c through
 annibale_klog_write -> ufs_part_io with interrupts off) is lost on the reset. The phone does have
-the 16 MiB `oops` GPT partition (Android's mtdoops area). When no darwin_nvram exists:
-  - klog_place() places the panic log at offset 0 of the partition named "oops";
-  - ufs_write_allowed() accepts whole-block writes to that partition only at offset 0 and <= 16 MiB;
+the 37.5 MiB `rawdump` GPT partition (its first 2 MiB are allowed by the diagnostic loader).
+When no darwin_nvram exists:
+  - klog_place() places the panic log at offset 0 of the partition named "rawdump";
+  - ufs_write_allowed() accepts whole-block writes to that partition only at offset 0 and <= 2 MiB;
   - ufs_part_io() in an interrupts-off context polls the loader's shared UFS mailbox (the loader
     core keeps serving block_poll while XNU runs) instead of requiring the native controller.
-The payload read is a diagnostic: after the reset, `oem partread oops 0 <len>` shows the text.
+The payload read is a diagnostic: after the reset, `oem partread rawdump 0 <len>` shows the text.
 Boot-arg/darwin_nvram behavior is unchanged whenever darwin_nvram exists.
 """
 from pathlib import Path
@@ -26,7 +27,7 @@ def patch_ufs(text):
         "static int ufs_darwin_part = -1, ufs_darwin_var_part = -1, ufs_darwin_nvram_part = -1, ufs_panic_part = -1;",
         "ufs partition declaration")
     helper = r'''
-/* A polled whole-block write into the oops partition from an interrupts-off panic context:
+/* A polled whole-block write into the rawdump partition from an interrupts-off panic context:
  * no mutex and no IOSleep, just the loader's shared mailbox answered by the other core. */
 static int
 ufs_request_polled_write(uint32_t part, uint64_t offset, const uint8_t *src, uint64_t len)
@@ -112,7 +113,7 @@ def patch_rw(text):
 '''
     new = '''\tif (!ufs_ready || part >= ufs_parts ||
 \t    ((int)part != ufs_darwin_var_part && (int)part != ufs_darwin_nvram_part &&
-\t     ((int)part != ufs_panic_part || ufs_darwin_nvram_part >= 0 || offset != 0 || len > (16ULL << 20)))) {
+\t     ((int)part != ufs_panic_part || ufs_darwin_nvram_part >= 0 || offset != 0 || len > (2ULL << 20)))) {
 \t\tufs_write_refused++;
 \t\treturn EROFS;
 \t}
@@ -159,7 +160,7 @@ def patch_nvram(text):
 \t\t*at = NVRAM_KLOG_AT;
 \t\treturn true;
 \t}
-\t/* No darwin_nvram: the panic text is kept in the Android oops partition, at its start. */
+\t/* No darwin_nvram: the panic text is kept in the rawdump partition, at its start. */
 \tif (ufs_panic_part >= 0) {
 \t\t*part = (uint32_t)ufs_panic_part;
 \t\t*at = 0;
