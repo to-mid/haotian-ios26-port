@@ -136,6 +136,9 @@ jobs:
       - name: Validate SSC samples and guard WCN7850 endpoint setup
         run: python3 haotian-port/sensor-wifi/apply_kernel.py work/kernel
 
+      - name: Persist panic logs in the oops partition (diagnostic)
+        run: python3 haotian-port/paniclog/apply_kernel.py work/kernel
+
       - name: deps stage1（依赖源码 + iPhoneOS SDK）
         run: |
           set -eux
