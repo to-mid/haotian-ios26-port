@@ -114,6 +114,39 @@ peach_discovery(const struct apple80211_scan_request *asked, const struct anniba
 			}''')
 
 
+def power_subscription(text):
+    if 'peach_subscribe_power(' in text:
+        return text
+    anchor = 'static int\nset_scan('
+    text = replace_once(text, anchor, r'''static bool peach_power_pending;
+
+static bool
+peach_subscribe_power(const uint8_t mask[32])
+{
+	if (!peach_power_pending || (!mask[0] && !(mask[1] & 1))) { return false; }
+	peach_power_pending = false;
+	return annibale_sta_powered();
+}
+
+''' + anchor)
+    anchor = '\t\t\tevent_filter_set = true;\n\t\t\tlck_mtx_unlock(&apple80211_lock);'
+    text = replace_once(text, anchor, r'''			event_filter_set = true;
+			bool sync_power = peach_subscribe_power(mask);
+			lck_mtx_unlock(&apple80211_lock);
+			if (sync_power && annibale_sta_powered()) {
+				struct apple80211_power_changed power = { .version = 1, .state = 1 };
+				post(EVENT_POWER_CHANGED, &power, sizeof(power));
+				printf("apple80211: PEACH initial power sync requested\n");
+			}''')
+    anchor = '\t\tpost(EVENT_POWER_CHANGED, &power, sizeof(power));\n\t\tbreak;'
+    return replace_once(text, anchor, r'''		if (mhi_pcie_radio_device() == 0x110e) {
+			lck_mtx_lock(&apple80211_lock);
+			peach_power_pending = status == 1 && !event_filter_set;
+			lck_mtx_unlock(&apple80211_lock);
+		}
+''' + anchor)
+
+
 def peer_setup(text):
     if 'radio->peach_configuring' in text:
         return text
@@ -250,7 +283,7 @@ def apply(root):
             path = directory / 'bsd/dev/annibale/annibale_lx.c'
             edits[path] = report(path.read_text())
             apple = path.with_name('annibale_apple80211.c')
-            edits[apple] = discovery(apple.read_text())
+            edits[apple] = power_subscription(discovery(apple.read_text()))
             net = path.with_name('annibale_net.c')
             edits[net] = network(net.read_text())
             wlan = directory / 'iokit/Kernel/AnnibaleWLAN.cpp'

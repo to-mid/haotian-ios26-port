@@ -27,6 +27,9 @@ test = r'''
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#include <stdint.h>
+static bool powered;
+static bool annibale_sta_powered(void) { return powered; }
 struct annibale_sta_scan { unsigned char ssid[32]; unsigned ssid_length, frequency_count, dwell_ms, frequencies[64]; bool passive; };
 struct apple80211_scan_request { unsigned scan_type, flags, ssid_length, name_count, dwell_ms, channel_count; unsigned char bssid[6]; };
 struct lx_radio { bool registered, joined; unsigned scan, heard_count, frames; };
@@ -53,6 +56,23 @@ static int lx_scan(struct lx_radio *radio, const unsigned char *name, unsigned l
 }
 ''' + station[start:stop] + policies[0] + diagnostics[0] + r'''
 int main(int argc, char **argv) {
+    uint8_t mask[32] = {0};
+    powered = true;
+    mask[1] = 1;
+    assert(!peach_subscribe_power(mask));
+    peach_power_pending = true;
+    mask[1] = 2;
+    assert(!peach_subscribe_power(mask) && peach_power_pending);
+    mask[1] = 1;
+    assert(peach_subscribe_power(mask));
+    assert(!peach_subscribe_power(mask));
+    peach_power_pending = true;
+    mask[0] = 1;
+    mask[1] = 0;
+    assert(peach_subscribe_power(mask));
+    peach_power_pending = true;
+    powered = false;
+    assert(!peach_subscribe_power(mask) && !peach_power_pending);
     struct apple80211_scan_request asked = {.scan_type=1, .flags=0x20, .channel_count=13};
     struct annibale_sta_scan full = {.frequency_count=13};
     for (unsigned index=0; index<13; index++) full.frequencies[index] = 2472 - index * 5;
