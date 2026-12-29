@@ -117,6 +117,69 @@ def firmware(text):
     return text
 
 
+def scan_results(text):
+    if 'PEACH_SCAN_CAPACITY' in text:
+        return text
+    text = replace_once(text, '#include <sys/annibale_sta.h>',
+                        '#include <sys/annibale_sta.h>\n#include "../mhi/mhi_pcie_private.h"')
+    text = replace_once(text, 'unsigned next;\n} result_readers[16];',
+                        'unsigned next;\n\tuint16_t capacity, written;\n\tunsigned restored, named, with_ie;\n} result_readers[16];')
+    text = replace_once(text, 'result_readers[r].next = 0;\n\t\t}\n\t\tindex',
+                        'result_readers[r].next = 0;\n\t\t\tresult_readers[r].capacity = 0;\n'
+                        '\t\t\tresult_readers[r].restored = result_readers[r].named = result_readers[r].with_ie = 0;\n\t\t}\n\t\tindex')
+    text = replace_once(text, '\t\t\tresult_readers[r].data = 0;', '''\t\t\tunsigned restored = result_readers[r].restored, named = result_readers[r].named;
+\t\t\tunsigned with_ie = result_readers[r].with_ie;
+\t\t\tresult_readers[r].data = 0;''')
+    text = replace_once(text, 'result_readers[r].next = 0;\n\t\t\tlck_mtx_unlock(&apple80211_lock);', r'''result_readers[r].next = 0;
+			lck_mtx_unlock(&apple80211_lock);
+			if (request->req_len == 2272 && mhi_pcie_radio_device() == 0x110e) {
+				printf("apple80211: PEACH scan entries=%u named=%u with_ie=%u restored=%u\n",
+				    index, named, with_ie, restored);
+			}''')
+    text = replace_once(text, 'const struct annibale_sta_bss *bss)\n{\n\t/* (all the room',
+                        'const struct annibale_sta_bss *bss, unsigned reader, unsigned index)\n{\n\t/* (all the room')
+    text = replace_once(text, 'give_network(request, bss)', 'give_network(request, bss, r, index)')
+    text = replace_once(text, 'give_network(request, &state->bss)', 'give_network(request, &state->bss, 0, 0)')
+    return replace_once(text, '\tbzero(result, sizeof(*result));', '''\t/* PEACH_SCAN_CAPACITY: iOS 26 reuses req_data. A previous output length
+\t * is not a new capacity. Keep the original bound per scan reader. */
+\tif (request->req_type == 11 && request->req_len == 2272 && mhi_pcie_radio_device() == 0x110e) {
+\t\tlck_mtx_lock(&apple80211_lock);
+\t\tif (result_readers[reader].data == request->req_data && result_readers[reader].next == index + 1) {
+\t\t\tif (index && room == result_readers[reader].written) {
+\t\t\t\tif (bss->elements_length > room && bss->elements_length <= result_readers[reader].capacity) {
+\t\t\t\t\tresult_readers[reader].restored++;
+\t\t\t\t}
+\t\t\t\troom = result_readers[reader].capacity;
+\t\t\t}
+\t\t\tresult_readers[reader].named += bss->ssid_length != 0;
+\t\t\tresult_readers[reader].with_ie += bss->elements_length != 0 && bss->elements_length <= room;
+\t\t\tresult_readers[reader].capacity = (uint16_t)room;
+\t\t\tresult_readers[reader].written = bss->elements_length <= room ? bss->elements_length : 0;
+\t\t}
+\t\tlck_mtx_unlock(&apple80211_lock);
+\t}
+\tbzero(result, sizeof(*result));''')
+
+
+def join_diagnostic(text):
+    if 'PEACH join stage=' in text:
+        return text
+    return replace_once(text, 'lx_os_tell(const char *text)\n{', r'''lx_os_tell(const char *text)
+{
+	/* Keep just the failure category in the kernel log when the loader log fills. */
+	if (mhi_pcie_radio_device() == 0x110e &&
+	    strncmp(text, "lx: THE HANDSHAKE DID NOT COME THROUGH", sizeof("lx: THE HANDSHAKE DID NOT COME THROUGH") - 1) == 0) {
+		const char *stage = "unknown";
+		for (const char *p = text; *p; p++) {
+			if (!strncmp(p, "shown us the door", sizeof("shown us the door") - 1)) { stage = "disconnected"; break; }
+			if (!strncmp(p, "a message was not good", sizeof("a message was not good") - 1)) { stage = "invalid-message"; break; }
+			if (!strncmp(p, "our message 2", sizeof("our message 2") - 1)) { stage = "waiting-after-m2"; break; }
+			if (!strncmp(p, "did not begin", sizeof("did not begin") - 1)) { stage = "no-first-message"; break; }
+		}
+		printf("apple80211: PEACH join stage=%s\n", stage);
+	}''')
+
+
 def apply_tree(root):
     root = Path(root)
     paths = [root / "xnu/files/bsd/dev/mhi/mhi_pcie_fw.c"]
@@ -128,6 +191,10 @@ def apply_tree(root):
         if "mhi_pcie_radio_device" not in source:
             raise ValueError("Apply haotian-port/sensor-wifi/apply_kernel.py first")
         changes.append((path, firmware(source)))
+        apple = path.parent.parent / 'annibale/annibale_apple80211.c'
+        changes.append((apple, scan_results(apple.read_text())))
+        lx = apple.with_name('annibale_lx.c')
+        changes.append((lx, join_diagnostic(lx.read_text())))
     for path, source in changes:
         path.write_text(source)
 
