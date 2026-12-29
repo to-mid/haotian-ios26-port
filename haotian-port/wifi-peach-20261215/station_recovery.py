@@ -147,6 +147,22 @@ peach_subscribe_power(const uint8_t mask[32])
 ''' + anchor)
 
 
+def station_queue(text):
+    if 'PEACH join kept queued scans=' in text:
+        return text
+    anchor = '\tasked_join = true;\n\tasked_scans_count = 0;\n\tasked_leave = false;'
+    text = replace_once(text, anchor, r'''	asked_join = true;
+	unsigned queued = asked_scans_count;
+	asked_leave = false;''')
+    anchor = '\tasked_leave = false;\n\tlck_mtx_unlock(&sta_lock);\n\tthread_wakeup((event_t)&sta_ops);'
+    text = replace_once(text, anchor, anchor + r'''
+	if (queued) {
+		printf("apple80211: PEACH join kept queued scans=%u\n", queued);
+	}''')
+    return replace_once(text, 'while (sta_ops == ops && !asked_leave && !asked_power) {',
+                        'while (sta_ops == ops && !asked_leave && !asked_power && !asked_join && !asked_scans_count) {')
+
+
 def peer_setup(text):
     if 'radio->peach_configuring' in text:
         return text
@@ -284,6 +300,8 @@ def apply(root):
             edits[path] = report(path.read_text())
             apple = path.with_name('annibale_apple80211.c')
             edits[apple] = power_subscription(discovery(apple.read_text()))
+            queue = path.with_name('annibale_sta.c')
+            edits[queue] = station_queue(queue.read_text())
             net = path.with_name('annibale_net.c')
             edits[net] = network(net.read_text())
             wlan = directory / 'iokit/Kernel/AnnibaleWLAN.cpp'

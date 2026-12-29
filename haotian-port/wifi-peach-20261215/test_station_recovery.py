@@ -10,6 +10,7 @@ start = station.index('static int\nboundary_scan(')
 stop = station.index('static void\nboundary_heard(', start)
 diagnostics = []
 policies = []
+queues = []
 for tree in ('xnu/files', 'xnu-src/xnu-12377.121.6'):
     if (root / tree).is_dir():
         source = (root / tree / 'bsd/dev/annibale/annibale_lx.c').read_text()
@@ -18,8 +19,67 @@ for tree in ('xnu/files', 'xnu-src/xnu-12377.121.6'):
         apple = (root / tree / 'bsd/dev/annibale/annibale_apple80211.c').read_text()
         begin = apple.index('static bool\npeach_discovery(')
         policies.append(apple[begin:apple.index('static int\nset_scan(', begin)])
+        queue = (root / tree / 'bsd/dev/annibale/annibale_sta.c').read_text()
+        functions = []
+        for signature in ('static bool\nsta_wait_for_join_retry(', 'int\nannibale_sta_ask_scan(',
+                          'int\nannibale_sta_ask_join(', 'int\nannibale_sta_ask_power('):
+            begin = queue.index(signature)
+            functions.append(queue[begin:queue.index('\n}', begin) + 2])
+        queues.append('\n'.join(functions))
 assert len(set(diagnostics)) == 1
 assert len(set(policies)) == 1
+assert len(set(queues)) == 1
+queue_test = r'''
+#include <assert.h>
+#include <errno.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <strings.h>
+struct annibale_sta_ops { int unused; } ops;
+struct annibale_sta_join { unsigned ssid_length; } standing, fallback, asked_join_what;
+struct annibale_sta_scan { unsigned sequence; };
+static const struct annibale_sta_ops *sta_ops = &ops;
+static bool sta_on = true, asked_leave, asked_join, asked_power, asked_power_on, power_report_pending;
+enum { ASKED_SCANS_MOST = 8 };
+static struct annibale_sta_scan asked_scans[ASKED_SCANS_MOST];
+static unsigned asked_scans_head = 6, asked_scans_count, sta_lock, now;
+#define lck_mtx_lock(lock) assert(!(*(lock))++)
+#define lck_mtx_unlock(lock) assert((*(lock))-- == 1)
+#define thread_wakeup(event) assert(!sta_lock)
+#define clock_interval_to_deadline(ms, units, deadline) (*(deadline) = now + (ms))
+#define mach_absolute_time() now
+#define lck_mtx_sleep_deadline(lock, mode, event, flags, deadline) (now = (deadline))
+''' + queues[0] + r'''
+int main(void) {
+    struct annibale_sta_join join = { .ssid_length = 1 };
+    struct annibale_sta_scan scan = {0};
+    assert(sta_wait_for_join_retry(&ops) && now == 350);
+    for (unsigned index = 0; index < ASKED_SCANS_MOST; index++) {
+        scan.sequence = index;
+        assert(!annibale_sta_ask_scan(&scan));
+    }
+    assert(!sta_wait_for_join_retry(&ops));
+    assert(!annibale_sta_ask_join(&join));
+    assert(asked_join && asked_scans_count == ASKED_SCANS_MOST);
+    assert(annibale_sta_ask_scan(&scan) == EBUSY);
+    for (unsigned index = 0; index < ASKED_SCANS_MOST; index++) {
+        assert(asked_scans[(asked_scans_head + index) % ASKED_SCANS_MOST].sequence == index);
+    }
+    assert(!annibale_sta_ask_power(false));
+    assert(!asked_scans_count && !asked_join && !sta_on);
+    assert(annibale_sta_ask_scan(&scan) == ENETDOWN);
+    assert(!annibale_sta_ask_power(true));
+    asked_power = false;
+    assert(!annibale_sta_ask_join(&join));
+    assert(!sta_wait_for_join_retry(&ops) && now == 350 && !sta_lock);
+}
+'''
+with tempfile.TemporaryDirectory() as directory:
+    binary = Path(directory) / 'queue'
+    subprocess.run(['clang', '-Wall', '-Wextra', '-Werror', '-fsanitize=address,undefined',
+                    '-x', 'c', '-', '-o', binary], input=queue_test, text=True, check=True)
+    subprocess.run([binary], check=True)
 test = r'''
 #include <assert.h>
 #include <errno.h>
