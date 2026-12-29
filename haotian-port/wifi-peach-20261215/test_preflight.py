@@ -19,11 +19,13 @@ class PreflightTest(unittest.TestCase):
     def test_explicit_bdf_and_linux_mode_do_not_silently_fall_back(self):
         with tempfile.TemporaryDirectory() as d:
             fw = Path(d)
-            names = ['amss.bin', 'm3.bin', 'bd_p81.elf', 'regdb.bin', 'tmel.bin', 'aux_ucode.bin',
+            names = ['amss.bin', 'm3.bin', 'bd_o2.elf', 'regdb_xiaomi.bin', 'tmel.bin', 'aux_ucode.bin',
                      'qdss_trace_config.bin']
             for name in names:
                 (fw / name).write_bytes(b'fixture')
             base = 'pcie=10 pcie_power=1'
+            (fw / 'bd_p81.elf').write_bytes(b'wrong board')
+            self.assertFalse(preflight.check(fw, base + ' pcie_bdf=bd_p81.elf')['ok'])
             self.assertTrue(preflight.check(fw, base)['ok'])
             self.assertFalse(preflight.check(fw, base + ' pcie_fw=3')['ok'])
             self.assertFalse(preflight.check(fw, base + ' pcie_bdf=explicit.elf')['ok'])
@@ -57,6 +59,9 @@ class PreflightTest(unittest.TestCase):
             base = 'pcie=10 pcie_power=1 bt=3'
             self.assertFalse(preflight.check(fw, base + ' pcie_bt_en=1')['ok'])
             (fw / 'gngbtfw20.mbn').write_bytes(b'fixture')
+            (fw / 'gngbtnv20.b11').touch()
+            (fw / 'gngbtnv20.bak').write_bytes(b'backup')
+            self.assertFalse(preflight.check(fw, base + ' pcie_bt_en=1')['ok'])
             (fw / 'gngbtnv20.bin').write_bytes(b'fixture')
             self.assertTrue(preflight.check(fw, base + ' pcie_bt_en=1')['ok'])
             self.assertFalse(preflight.check(fw, base)['ok'])
