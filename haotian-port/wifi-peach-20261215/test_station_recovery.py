@@ -84,6 +84,7 @@ int main(int argc, char **argv) {
     lx_os_tell("PEACH first scan retry result=65536\n");
     lx_os_tell("PEACH join progress=1\n");
     lx_os_tell("PEACH join progress=3\n");
+    lx_os_tell("PEACH deferred frame processed\n");
     lx_os_tell("lx: THE ACCESS POINT DEAUTHENTICATES US, reason 15 extra\n");
     lx_os_tell("lx: THE HANDSHAKE DID NOT COME THROUGH: shown us the door\n");
     mode = 1;
@@ -95,6 +96,7 @@ expected = '''apple80211: PEACH disconnect type=deauth reason=15
 apple80211: PEACH disconnect type=disassoc reason=8
 apple80211: PEACH first scan retry result=0
 apple80211: PEACH join progress=1
+apple80211: PEACH deferred frame processed
 apple80211: PEACH join stage=disconnected
 '''
 with tempfile.TemporaryDirectory() as directory:
@@ -104,3 +106,143 @@ with tempfile.TemporaryDirectory() as directory:
     for mode in range(9):
         output = subprocess.check_output([binary, str(mode)], text=True)
         assert output == ('' if mode == 8 else expected), (mode, output)
+
+frames = (root / 'wifi/lx/src/lx_80211.c').read_text()
+begin = frames.index('static void\nethernet_received(')
+receiver = frames[begin:frames.index('\n}', begin) + 2]
+begin = station.index('\tlx_os_lock();\n\tbool deferred =')
+drain = station[begin:station.index('\n\n', begin)]
+net = (root / 'xnu/files/bsd/dev/annibale/annibale_net.c').read_text()
+begin = net.index('static void\npeach_address_status(')
+address_status = net[begin:net.index('\n}', begin) + 2]
+checks = r'''
+#include <assert.h>
+#include <errno.h>
+#include <stdbool.h>
+#include <stdio.h>
+#include <string.h>
+#include <arpa/inet.h>
+#define ETH_ALEN 6
+#define IEEE80211_STA_ASSOC 3
+#define __null_terminated
+struct lx_radio {
+    unsigned reached, pending_eapol_len, received, received_group;
+    unsigned char pending_eapol[256];
+    struct { unsigned char address[6]; } target;
+    bool peach_configuring, joined;
+    void *sta;
+};
+struct sk_buff { unsigned len; unsigned char data[300]; };
+static unsigned locks, handled, events, device_id=0x110e;
+static unsigned lx_os_radio_device(void) { return device_id; }
+static unsigned mhi_pcie_radio_device(void) { return device_id; }
+static void lx_os_lock(void) { assert(!locks); locks++; }
+static void lx_os_unlock(void) { assert(locks==1); locks--; }
+static void lx_tell(const char *text) { assert(!locks && strstr(text,"deferred")); events++; }
+static void lx_os_net_input(const unsigned char *data, unsigned size) { (void)data; (void)size; assert(false); }
+static void lx_handshake_message(struct lx_radio *radio, const unsigned char *data, unsigned size) {
+    assert(!locks && size==64 && data[6]==1);
+    handled++;
+    if (handled==1) radio->pending_eapol_len = 64;
+}
+''' + receiver + '\nstatic void settle(struct lx_radio *radio) {\n' + drain + r'''
+}
+typedef struct sockaddr_in *ifaddr_t;
+static bool net_link_up = true;
+static struct { bool wireless; } link_info = {true}, *net_link = &link_info;
+static int result;
+static void *net_ifp = &link_info;
+static struct sockaddr_in first, second;
+static ifaddr_t entries[] = {&first,&second,NULL};
+static int ifnet_get_address_list_family(void *interface, ifaddr_t **list, int family) {
+    assert(interface==net_ifp && family==AF_INET);
+    if (!result) *list=entries;
+    return result;
+}
+static int ifaddr_address(ifaddr_t item, struct sockaddr *out, unsigned size) {
+    assert(size==sizeof(*item)); memcpy(out,item,size); return 0;
+}
+static void ifnet_free_address_list(ifaddr_t *list) { assert(list==entries); }
+''' + address_status + r'''
+int main(void) {
+    struct lx_radio radio = {.reached=3, .peach_configuring=true, .target.address={1}};
+    radio.sta=&radio;
+    struct sk_buff packet = {.len=64, .data={[12]=0x88,[13]=0x8e}};
+    ethernet_received(&radio,&packet);
+    assert(!radio.pending_eapol_len && !handled && !locks);
+    packet.data[6]=1;
+    packet.len=257;
+    ethernet_received(&radio,&packet);
+    assert(!radio.pending_eapol_len && !handled && !locks);
+    packet.len=64;
+    ethernet_received(&radio,&packet);
+    assert(radio.pending_eapol_len==64 && !handled && !locks);
+    settle(&radio);
+    assert(!radio.pending_eapol_len && handled==2 && events==1 && !locks && !radio.peach_configuring);
+    ethernet_received(&radio,&packet);
+    assert(handled==3 && !locks);
+    settle(&radio);
+    assert(events==1 && !locks);
+    result=ENXIO; peach_address_status();
+    result=0; first.sin_addr.s_addr=htonl(0xa9fe0001); peach_address_status();
+    second.sin_addr.s_addr=htonl(0xc0000201); peach_address_status();
+    result=ENOMEM; peach_address_status();
+    device_id=0x1107; peach_address_status();
+    return 0;
+}
+'''
+with tempfile.TemporaryDirectory() as directory:
+    binary = Path(directory) / 'peer'
+    subprocess.run(['clang', '-Wall', '-Wextra', '-Werror', '-fsanitize=address,undefined', '-x', 'c', '-', '-o', binary],
+                   input=checks, text=True, check=True)
+    assert subprocess.check_output([binary], text=True) == ''.join(f'net: PEACH IPv4 status={status}\n' for status in range(4))
+
+wlan = (root / 'xnu/files/iokit/Kernel/AnnibaleWLAN.cpp').read_text()
+begin = wlan.index('static void\npublishWLANNode(')
+registry = wlan[begin:wlan.index('\n}', begin) + 2]
+assert wlan.index('if (publish(wlan, controller,') < wlan.index('publishWLANNode(address);')
+registry_test = r'''
+#include <cassert>
+#include <cstdint>
+#include <cstring>
+static int gIODTPlane, attached, reported, live;
+static unsigned device = 0x110e;
+static bool exists, root_present = true;
+static uint8_t expected[6] = {2,1,2,3,4,5};
+static unsigned mhi_pcie_radio_device() { return device; }
+static void IOLog(const char *) { reported++; }
+struct OSData {
+    static OSData *withBytes(const uint8_t *data, unsigned length) {
+        assert(length==6 && !memcmp(data,expected,6)); return new OSData;
+    }
+    void release() { delete this; }
+};
+struct IORegistryEntry {
+    IORegistryEntry() { live++; }
+    static IORegistryEntry *fromPath(const char *path, int) {
+        bool found = !strcmp(path,"/wlan") ? exists : root_present;
+        return found ? new IORegistryEntry : nullptr;
+    }
+    bool init() { return true; }
+    void setName(const char *name, int = 0) { assert(!strcmp(name,"wlan")); }
+    void setProperty(const char *name, OSData *data) { assert(data && !strcmp(name,"local-mac-address")); }
+    bool attachToParent(IORegistryEntry *parent, int) { assert(parent); attached++; return true; }
+    void release() { live--; delete this; }
+};
+#define OSSafeReleaseNULL(object) do { if (object) object->release(); object = nullptr; } while (0)
+''' + registry + r'''
+int main() {
+    publishWLANNode(expected);
+    assert(attached==1 && reported==1 && !live);
+    exists=true; publishWLANNode(expected);
+    exists=false; root_present=false; publishWLANNode(expected);
+    root_present=true; publishWLANNode(nullptr);
+    device=0x1107; publishWLANNode(expected);
+    assert(attached==1 && reported==1 && !live);
+}
+'''
+with tempfile.TemporaryDirectory() as directory:
+    binary = Path(directory) / 'registry'
+    subprocess.run(['clang++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-x', 'c++', '-', '-o', binary],
+                   input=registry_test, text=True, check=True)
+    subprocess.run([binary], check=True)

@@ -48,6 +48,9 @@ def report(text):
     anchor = 'lx_os_tell(const char *text)\n{'
     return replace_once(text, anchor, anchor + r'''
 	if (mhi_pcie_radio_device() == 0x110e) {
+		if (strcmp(text, "PEACH deferred frame processed\n") == 0) {
+			printf("apple80211: PEACH deferred frame processed\n");
+		}
 		static const char *const prefixes[] = {
 			"lx: THE ACCESS POINT DEAUTHENTICATES US, reason ",
 			"lx: THE ACCESS POINT DISASSOCIATES US, reason ",
@@ -111,15 +114,147 @@ peach_discovery(const struct apple80211_scan_request *asked, const struct anniba
 			}''')
 
 
+def peer_setup(text):
+    if 'radio->peach_configuring' in text:
+        return text
+    anchor = '\tradio->reached = IEEE80211_STA_ASSOC;'
+    text = replace_once(text, anchor, '''\tlx_os_lock();
+\tradio->peach_configuring = lx_os_radio_device() == 0x110e;
+\tradio->reached = IEEE80211_STA_ASSOC;
+\tlx_os_unlock();''')
+    anchor = '\tlx_os_lock();\n\tif (radio->pending_eapol_len != 0) {'
+    text = replace_once(text, anchor, '''\tlx_os_lock();
+\tbool deferred = radio->peach_configuring && radio->pending_eapol_len != 0;
+\tfor (unsigned drained = 0; drained < 4 && radio->pending_eapol_len != 0; drained++) {''')
+    anchor = '''\t\tlx_handshake_message(radio, pending, pending_len);
+\t} else {
+\t\tlx_os_unlock();
+\t}'''
+    return replace_once(text, anchor, '''\t\tlx_handshake_message(radio, pending, pending_len);
+\t\tlx_os_lock();
+\t}
+\tradio->pending_eapol_len = 0;
+\tradio->peach_configuring = false;
+\tlx_os_unlock();
+\tif (deferred) { lx_tell("PEACH deferred frame processed\\n"); }''')
+
+
+def receive(text):
+    if 'radio->peach_configuring' in text:
+        return text
+    start = text.index('\t\tif (radio->reached < IEEE80211_STA_ASSOC && skb->len <= sizeof(radio->pending_eapol)) {')
+    stop = text.index('\t\tlx_handshake_message(radio, skb->data, skb->len);', start)
+    return text[:start] + '''\t\tif (lx_os_radio_device() == 0x110e) {
+\t\t\tlx_os_lock();
+\t\t\tif (radio->reached < IEEE80211_STA_ASSOC || radio->peach_configuring) {
+\t\t\t\tif (skb->len <= sizeof(radio->pending_eapol) && radio->sta != NULL &&
+\t\t\t\t    memcmp(skb->data + 6, radio->target.address, ETH_ALEN) == 0) {
+\t\t\t\t\tmemcpy(radio->pending_eapol, skb->data, skb->len);
+\t\t\t\t\tradio->pending_eapol_len = skb->len;
+\t\t\t\t}
+\t\t\t\tlx_os_unlock();
+\t\t\t\treturn;
+\t\t\t}
+\t\t\tlx_os_unlock();
+\t\t} else ''' + text[start:stop].lstrip() + text[stop:]
+
+
+def network(text):
+    if 'PEACH IPv4 status=' in text:
+        return text
+    anchor = '#include <sys/systm.h>'
+    text = replace_once(text, anchor, anchor + '\n#include "../mhi/mhi_pcie_private.h"')
+    anchor = 'static void\nnet_thread('
+    text = replace_once(text, anchor, r'''static void
+peach_address_status(void)
+{
+	ifaddr_t *__null_terminated addresses = NULL;
+	unsigned status = 0;
+	if (net_ifp == NULL || !net_link_up || !net_link->wireless || mhi_pcie_radio_device() != 0x110e) { return; }
+	int error = ifnet_get_address_list_family(net_ifp, &addresses, AF_INET);
+	if (error != 0 && error != ENXIO) { status = 3; }
+	for (unsigned index = 0; addresses != NULL && addresses[index] != NULL; index++) {
+		struct sockaddr_in address = { 0 };
+		if (ifaddr_address(addresses[index], (struct sockaddr *)&address, sizeof(address)) != 0) { status = 3; continue; }
+		uint32_t value = ntohl(address.sin_addr.s_addr);
+		if (value == 0) { continue; }
+		if ((value >> 16) == 0xa9fe) { status = 1; continue; }
+		status = 2;
+		break;
+	}
+	if (addresses != NULL) { ifnet_free_address_list(addresses); }
+	printf("net: PEACH IPv4 status=%u\n", status);
+}
+
+''' + anchor)
+    anchor = '\tnet_link_event(net_ifp, up ? KEV_DL_LINK_ON : KEV_DL_LINK_OFF);'
+    text = replace_once(text, anchor, anchor + '\n\tif (up && net_link->wireless) { thread_wakeup((event_t)&net_count); }')
+    anchor = 'THREAD_UNINT, 60000, NSEC_PER_MSEC'
+    text = replace_once(text, anchor, 'THREAD_UNINT, net_link != NULL && net_link_up && net_link->wireless && tick <= 20 ? 10000 : 60000, NSEC_PER_MSEC')
+    anchor = '\t\t\tthread_block(THREAD_CONTINUE_NULL);'
+    return replace_once(text, anchor, anchor + '\n\t\t\tpeach_address_status();')
+
+
+def wlan_registry(text):
+    if 'publishWLANNode(' in text:
+        return text
+    anchor = '#include <IOKit/IOPlatformExpert.h>'
+    text = replace_once(text, anchor, anchor + '\n#include <IOKit/IODeviceTreeSupport.h>')
+    anchor = 'void\nAnnibaleWLANStart('
+    text = replace_once(text, anchor, r'''extern "C" uint32_t mhi_pcie_radio_device(void);
+
+static void
+publishWLANNode(const uint8_t *address)
+{
+	if (mhi_pcie_radio_device() != 0x110e || address == NULL) { return; }
+	IORegistryEntry *existing = IORegistryEntry::fromPath("/wlan", gIODTPlane);
+	if (existing != NULL) {
+		existing->release();
+		return;
+	}
+	IORegistryEntry *root = IORegistryEntry::fromPath("/", gIODTPlane);
+	if (root == NULL) { return; }
+	IORegistryEntry *node = new IORegistryEntry;
+	if (node != NULL && node->init()) {
+		node->setName("wlan", gIODTPlane);
+		node->setName("wlan");
+		OSData *mac = OSData::withBytes(address, 6);
+		if (mac != NULL) {
+			node->setProperty("local-mac-address", mac);
+			mac->release();
+		}
+		if (node->attachToParent(root, gIODTPlane)) {
+			IOLog("AnnibaleWLAN: wlan device tree node published\n");
+		}
+	}
+	OSSafeReleaseNULL(node);
+	root->release();
+}
+
+''' + anchor)
+    anchor = '\t} else {\n\t\twlan->release();\n\t}\n\tcontroller->release();'
+    return replace_once(text, anchor, anchor.replace('wlan->release();', 'publishWLANNode(address);\n\t\twlan->release();'))
+
+
 def apply(root):
     station = root / 'wifi/lx/src/lx_join.c'
-    edits = {station: scan(station.read_text())}
+    header = station.with_name('lx_80211.h')
+    frames = station.with_name('lx_80211.c')
+    edits = {station: peer_setup(scan(station.read_text())), frames: receive(frames.read_text())}
+    fields = header.read_text()
+    if 'bool peach_configuring;' not in fields:
+        edits[header] = replace_once(fields, '\tunsigned pending_eapol_len;',
+                                     '\tbool peach_configuring;\n\tunsigned pending_eapol_len;')
     for directory in (root / 'xnu/files', root / 'xnu-src/xnu-12377.121.6'):
         if directory.is_dir():
             path = directory / 'bsd/dev/annibale/annibale_lx.c'
             edits[path] = report(path.read_text())
             apple = path.with_name('annibale_apple80211.c')
             edits[apple] = discovery(apple.read_text())
+            net = path.with_name('annibale_net.c')
+            edits[net] = network(net.read_text())
+            wlan = directory / 'iokit/Kernel/AnnibaleWLAN.cpp'
+            edits[wlan] = wlan_registry(wlan.read_text())
     for path, content in edits.items():
         path.write_text(content)
 
