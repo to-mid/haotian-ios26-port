@@ -12,7 +12,7 @@ def main(root):
     source = (Path(root) / "xnu/files/bsd/dev/mhi/mhi_pcie_fw.c").read_text()
     source = firmware(source)
     assert firmware(source) == source
-    contexts = source[source.index("#define CTX "):source.index("/* the host's half of the event rings")]
+    contexts = source[source.index("#define CTX "):source.index("static uint32_t peach_bw_db")]
     macros = source[source.index("#define IPCR_MAX_ELEMENTS "):source.index("#define IPCR_BUFFER ")]
     arrays = "\n".join(line for line in source.splitlines() if "[IPCR_MAX_ELEMENTS]" in line)
     assert source.count("[IPCR_MAX_ELEMENTS]") == 5
@@ -45,8 +45,9 @@ static void check(uint32_t id, uint64_t pa, uint32_t depth_option) {
     device=id; native_depth=depth_option; ctx_va=storage; ctx_pa=pa; bar=(uintptr_t)regs;
     memset(storage,0,sizeof(storage)); memset(regs,0,sizeof(regs));
     wr(bar+0x20,0x800); contexts(pa);
-    const uint64_t initial=(CHANNELS*CTX+EVENT_RINGS*CTX+CTX+4095)&~4095u;
-    for(unsigned i=0;i<EVENT_RINGS;i++) {
+    assert(active_rings==2 && rd(bar+0x10)==(2u<<16));
+    const uint64_t initial=(CHANNELS*CTX+active_rings*CTX+CTX+4095)&~4095u;
+    for(unsigned i=0;i<active_rings;i++) {
         uint8_t *c=ctx_va+CHANNELS*CTX+i*CTX;
         assert(get64(c+12)==ev_pa[i]); assert(get64(c+20)==ev_len[i]);
         assert(get64(c+28)==ev_pa[i]);

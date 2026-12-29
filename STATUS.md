@@ -1,3 +1,5 @@
+> **2026-12-29 實機日誌**：O2 背光與麥克風隔離已編入內核。Wi-Fi 進入 mission 後在通道 20 報 SYS_ERR；原廠 RDDM 預備順序已通過主機測試。[依據](haotian-port/wifi-peach-20261215/evidence/20261229/ready.md)
+
 > **2026-12-18 DAC route correction**: stock Android playback selects DSP_TX5 (0x36), while iOS selected DSP_TX1 (0x32). Source corrected and host-tested; device verification pending. See [evidence](haotian-port/audio/evidence/20261218/dac-route-review.md).
 
 > **2026-12-21 本機 MHI 適配**：本機 root 原廠記錄已確認 PEACH v2、O2 板級檔與 IPCR 配置。修正未對齊的事件環，提供獨立的本機 64 元素配置測試；主機測試通過，尚未實機驗證。見 [本機依據與差異](haotian-port/wifi-peach-20261215/HAOTIAN-MHI-20261221.md)。
