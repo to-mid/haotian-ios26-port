@@ -1,0 +1,74 @@
+{
+  "created_utc": "2026-12-12T10:11:36.392979+00:00",
+  "chats": [
+    {
+      "id": "01a26006-ccae-7391-a7e4-66650a82b0bd",
+      "title": "查看 iOS 26 移植进展",
+      "sources": [
+        "rollout-2026-12-10T20-56-28-01a26006-ccae-7391-a7e4-66650a82b0bd.jsonl",
+        "rollout-2026-12-11T14-23-45-01a26006-ccae-7391-a7e4-66650a82b0bd_01a263c5-9edb-7542-b009-fdedc7a33e5a.jsonl"
+      ],
+      "messages": 268,
+      "first": "2026-12-10T12:56:31.088Z",
+      "last": "2026-12-12T01:31:54.322Z",
+      "file": "chat-previous.md"
+    },
+    {
+      "id": "01a267db-76dd-7003-85f3-491dd4f7d910",
+      "title": "你好",
+      "sources": [
+        "rollout-2026-12-12T09-26-05-01a267db-76dd-7003-85f3-491dd4f7d910.jsonl"
+      ],
+      "messages": 209,
+      "first": "2026-12-12T01:26:08.195Z",
+      "last": "2026-12-12T10:11:09.547Z",
+      "file": "chat-current.md"
+    }
+  ],
+  "evidence": {
+    "previous": {
+      "files": 259,
+      "zip_bytes": 1951337,
+      "zip_sha256": "c5d3ee9a65dd4b34e9856316f75c0cb4e7ce4d93b04a4afe30486ba974479f05"
+    },
+    "current": {
+      "files": 230,
+      "zip_bytes": 4263161,
+      "zip_sha256": "89d5b7f44c1d8eea7cf64b8fa200e257b85ee92edb3135f8ce780a1fd4f89bf4"
+    }
+  },
+  "excluded_by_extension": {
+    ".png": 118,
+    ".bin": 30,
+    ".py": 20,
+    ".pyc": 9,
+    ".c": 26,
+    ".sh": 2,
+    ".h": 9,
+    ".inc": 10,
+    ".zip": 5,
+    ".yml": 6,
+    ".bcm2837": 6,
+    ".xml": 10,
+    ".wmfw": 1,
+    ".dts": 2,
+    ".cpp": 5,
+    ".patch": 2
+  },
+  "redactions": {
+    "github-token": 0,
+    "authorization": 0,
+    "private-key": 0,
+    "credential-field": 0,
+    "credential-unquoted": 0,
+    "url-credentials": 0,
+    "cli-credential": 0,
+    "private-ip": 53,
+    "device-serial": 575,
+    "mac-address": 0,
+    "email": 12,
+    "personal-path": 427,
+    "known-credential": 14
+  },
+  "scope": "All visible records in the two chats and text output evidence, including preceding December 10 setup. No raw rollouts, analysis, developer/system prompts, tool traces from session files, binaries, firmware, screenshots, source scripts or private keys are included."
+}

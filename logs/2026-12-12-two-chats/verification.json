@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "scanned_text_members": 495,
+  "issues": [],
+  "checks": [
+    "known credentials",
+    "GitHub token patterns",
+    "private key blocks",
+    "authorization values",
+    "internal context markers"
+  ],
+  "limitations": "Pattern-based redaction cannot guarantee removal of all possible personal data; binary screenshots and raw rollouts excluded."
+}
