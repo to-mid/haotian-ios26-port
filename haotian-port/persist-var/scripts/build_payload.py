@@ -46,7 +46,7 @@ cmdline = (
     'fb_flip=2 fb_beat=0 fb_idle_probe=3 fbwidth=1320 fbheight=2868 '
     f'loader_return_after={a.return_after} fb_mode=120 epoch={int(time.time())} fb_haotian=1 '
     'fb_haotian_clock_trace=1 fb_rate_trace=0 fb_haotian_stock_pclk=1 fb_host_ab=0 fb_host_manual=1 '
-    'battery=1 battery_readonly=1 buttons=1 buttons_hv_steps=5 buttons_volup_pullup=1 buttons_trace=1'
+    'battery=1 battery_readonly=1 buttons=1 buttons_hv_steps=5 buttons_volup_pullup=1 buttons_trace=1 torch_ma=100 cam=0'
 )
 if a.audio:
     cmdline += (' haotian_audio_play=1 annibale_speaker=1 haotian_audio_pm_verify=0 haotian_audio_tone=0 '

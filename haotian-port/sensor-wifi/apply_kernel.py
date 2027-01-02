@@ -57,6 +57,11 @@ def ssc(text):
 
 def mhi_radio_files(text):
     """The images only PEACH asks for, by the names ath12k/0004-wcn7860-peach.patch uses."""
+    if '"bd_p81.elf"' in text:
+        text = replace_once(text, 'alt = "bd_p81.elf";', 'alt = file;\n\t\t\t\tfile = "bd_o2.elf";')
+        text = replace_once(text, 'file = "regdb.bin";',
+                            'file = "regdb.bin";\n\t\tif (ep_device == PEACH_DEVICE) {\n'
+                            '\t\t\talt = file;\n\t\t\tfile = "regdb_xiaomi.bin";\n\t\t}')
     if '"tmel_peach_20.elf"' in text:
         return text
     text = replace_once(
@@ -207,11 +212,16 @@ def mhi_pcie(text):
         "\t\t} else {\n"
         "\t\t\tfile = \"bdwlan.elf\";\n"
         "\t\t\tif (ep_device == PEACH_DEVICE) {\n"
-        "\t\t\t\talt = \"bd_p81.elf\";\n"
+        "\t\t\t\talt = file;\n"
+        "\t\t\t\tfile = \"bd_o2.elf\";\n"
         "\t\t\t}\n"
         "\t\t}\n"
         "\t} else if (strcmp(last, \"regdb.bin\") == 0) {\n"
         "\t\tfile = \"regdb.bin\";\n"
+        "\t\tif (ep_device == PEACH_DEVICE) {\n"
+        "\t\t\talt = file;\n"
+        "\t\t\tfile = \"regdb_xiaomi.bin\";\n"
+        "\t\t}\n"
         "\t} else if (strcmp(last, \"m3.bin\") == 0) {\n"
         "\t\t(void)PE_parse_boot_argn(\"pcie_fw\", &firmware, sizeof(firmware));\n"
         "\t\tif (firmware == 3) {\n"

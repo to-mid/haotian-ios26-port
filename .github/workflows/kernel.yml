@@ -103,7 +103,10 @@ jobs:
         run: python3 haotian-port/display120/apply_kernel.py work/kernel
 
       - name: Apply protected haotian HALO and TDM audio path
-        run: python3 haotian-port/audio/apply_kernel.py work/kernel
+        run: |
+          python3 haotian-port/audio/apply_kernel.py work/kernel
+          python3 haotian-port/microphone/apply_kernel.py work/kernel
+          python3 haotian-port/microphone/test_mic.py work/kernel/xnu/files/bsd/dev/annibale/annibale_mic.c
 
       - name: Validate haotian audio probes, TDM packets and bounded failures
         run: |
@@ -148,14 +151,24 @@ jobs:
           python3 haotian-port/display-lock/apply_kernel.py work/kernel
           python3 haotian-port/display-lock/test_lock.py work/kernel/xnu/files/iokit/Kernel/MiniFramebufferDCS.inc
           python3 haotian-port/display-lock/test_preferences.py
+          python3 haotian-port/panel-o2/apply_kernel.py work/kernel
+          python3 haotian-port/panel-o2/test_limits.py work/kernel/xnu/files/iokit/Kernel
 
       - name: SSC samples and PEACH (WCN7860) Wi-Fi
         run: |
           python3 haotian-port/sensor-wifi/test_apply_kernel.py
+          python3 haotian-port/sensor-wifi/test_sensor_store.py
           python3 haotian-port/wifi-peach-20261215/test_preflight.py
           python3 haotian-port/sensor-wifi/apply_kernel.py work/kernel
           python3 haotian-port/sensor-wifi/test_peach_window.py work/kernel
           python3 haotian-port/sensor-wifi/test_peach_power.py work/kernel
+          python3 haotian-port/wifi-peach-20261215/apply_kernel.py work/kernel
+          python3 haotian-port/wifi-peach-20261215/test_boot_split.py work/kernel
+          python3 haotian-port/wifi-peach-20261215/test_mhi_layout.py work/kernel
+          python3 haotian-port/wifi-peach-20261215/test_peach_ready.py work/kernel
+          python3 haotian-port/wifi-peach-20261215/test_scan_results.py work/kernel
+          python3 haotian-port/wifi-peach-20261215/station_recovery.py work/kernel
+          python3 haotian-port/wifi-peach-20261215/test_station_recovery.py work/kernel
 
       - name: WCN7860 Bluetooth files and rate change
         run: |

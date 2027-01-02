@@ -215,7 +215,7 @@ class TransformTest(unittest.TestCase):
         self.assertNotIn("ep_device != WCN7850_DEVICE", out)
         self.assertIn("mhi_pcie_radio_device", out)
         self.assertIn("return device == WCN7850_DEVICE || device == PEACH_DEVICE", out)
-        self.assertIn("alt = \"bd_p81.elf\"", out)
+        self.assertNotIn('"bd_p81.elf"', out)
         self.assertIn("alt = \"m3.bin\"", out)
         self.assertIn("uses fw/%s instead", out)
         self.assertEqual(out, apply_kernel.mhi_pcie(out))
@@ -401,6 +401,12 @@ static const uint8_t *annibale_image_file(const char *dir, const char *name, uin
 int main(void) {
     uint64_t size=0;
     ep_device=PEACH_DEVICE; present="bd_p81.elf";
+    assert(!mhi_pcie_radio_file("board.bin",&size) && calls==2);
+    present="bd_o2.elf"; calls=0;
+    assert(mhi_pcie_radio_file("board.bin",&size) && calls==1);
+    present="regdb_xiaomi.bin"; calls=0;
+    assert(mhi_pcie_radio_file("regdb.bin",&size) && calls==1);
+    present="bdwlan.elf"; calls=0;
     assert(mhi_pcie_radio_file("ath12k/PEACH/board.bin",&size) && size==7 && calls==2);
     requested_bdf="explicit.elf"; calls=0;
     assert(!mhi_pcie_radio_file("board.bin",&size) && calls==1);
